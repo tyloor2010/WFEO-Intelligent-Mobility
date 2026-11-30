@@ -70,6 +70,7 @@ export function Dashboard() {
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState("all");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const refreshOptionsRef = useRef<HTMLButtonElement>(null);
   const queries = [summary, traffic, activity, incidents, roads, drivers, vehicles, journeys, fleetOperations, notifications];
   const loading = queries.some((query) => query.isLoading || query.isFetching);
   const failed = queries.some((query) => query.isError);
@@ -154,14 +155,39 @@ export function Dashboard() {
     </header>
     <main className="work-content">
       <div className="work-heading">
-        <div><div className="work-kicker">Operations / shared platform data</div><h1>Operational dashboard</h1><p>One view of API-backed demonstration records. Figures are not live city measurements.</p><p className="map-caption">Data sources: application API · demonstration / simulated records · last updated {refreshed}</p></div>
+        <div><div className="work-kicker">Operations / shared platform data</div><h1>Operational dashboard</h1><p>One view of API-backed demonstration records. Figures are not live city measurements.</p><p className="map-caption dashboard-data-status" role="status" aria-live="polite" aria-atomic="true">Data sources: application API · demonstration / simulated records · last updated {refreshed}</p></div>
         <div className="button-row no-print dashboard-actions">
-          <div className="refresh-wrap" ref={dropdownRef}>
-            <div className="split-refresh"><button type="button" onClick={refresh} disabled={loading} data-testid="button-refresh-dashboard"><RefreshCw size={14}/>{loading ? "Refreshing" : "Refresh"}</button><button type="button" aria-label="Refresh options" aria-expanded={refreshMenuOpen} onClick={() => setRefreshMenuOpen((open) => !open)} data-testid="button-refresh-options"><ChevronDown size={13}/></button></div>
-            {refreshMenuOpen && <div className="refresh-menu"><label className="refresh-toggle"><input type="checkbox" checked={auto} onChange={(event) => setAuto(event.target.checked)}/> Enable opt-in auto-refresh</label><p>Minimum interval: 5 minutes</p>{[{ label: "Every 5 minutes", value: 300000 }, { label: "Every 15 minutes", value: 900000 }, { label: "Every hour", value: 3600000 }].map((option) => <button type="button" key={option.value} onClick={() => { setIntervalMs(option.value); setRefreshMenuOpen(false); }}>{option.label}{interval === option.value && <Check size={13}/>}</button>)}</div>}
-          </div>
+            <div className="refresh-wrap" ref={dropdownRef}>
+              <div className="split-refresh">
+                <button type="button" onClick={refresh} disabled={loading} data-testid="button-refresh-dashboard">
+                  <RefreshCw size={14} aria-hidden="true"/>{loading ? "Refreshing" : "Refresh"}
+                </button>
+                <button ref={refreshOptionsRef} type="button" aria-label="Refresh options" aria-expanded={refreshMenuOpen} aria-controls="dashboard-refresh-menu" onClick={() => setRefreshMenuOpen((open) => !open)} onKeyDown={(event) => {
+                  if (event.key === "Escape" && refreshMenuOpen) setRefreshMenuOpen(false);
+                }} data-testid="button-refresh-options">
+                  <ChevronDown size={13} aria-hidden="true"/>
+                </button>
+              </div>
+              <div className="refresh-menu" id="dashboard-refresh-menu" hidden={!refreshMenuOpen} role="group" aria-label="Refresh schedule" onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setRefreshMenuOpen(false);
+                  refreshOptionsRef.current?.focus();
+                }
+              }}>
+                <label className="refresh-toggle">
+                  <input type="checkbox" checked={auto} onChange={(event) => setAuto(event.target.checked)}/>
+                  Enable opt-in auto-refresh
+                </label>
+                <p>Minimum interval: 5 minutes</p>
+                {[{ label: "Every 5 minutes", value: 300000 }, { label: "Every 15 minutes", value: 900000 }, { label: "Every hour", value: 3600000 }].map((option) => (
+                  <button type="button" key={option.value} aria-pressed={interval === option.value} onClick={() => { setIntervalMs(option.value); setRefreshMenuOpen(false); refreshOptionsRef.current?.focus(); }}>
+                    {option.label}{interval === option.value && <Check size={13} aria-hidden="true"/>}
+                  </button>
+                ))}
+              </div>
+            </div>
           <button className="work-button secondary" type="button" onClick={() => window.print()} aria-label="Print or save dashboard as PDF" data-testid="button-print-dashboard"><Printer size={14}/> Print / PDF</button>
-          <button className="work-button secondary" type="button" onClick={() => setDark((value) => !value)} aria-label="Toggle dashboard dark mode" data-testid="button-dashboard-dark">{dark ? <Sun size={14}/> : <Moon size={14}/>} {dark ? "Light" : "Dark"}</button>
+          <button className="work-button secondary" type="button" onClick={() => setDark((value) => !value)} aria-label={dark ? "Enable light mode" : "Enable dark mode"} aria-pressed={dark} data-testid="button-dashboard-dark">{dark ? <Sun size={14} aria-hidden="true"/> : <Moon size={14} aria-hidden="true"/>} {dark ? "Light" : "Dark"}</button>
         </div>
       </div>
       {failed && <div className="error-state" role="alert" style={{ marginBottom: 15 }} data-testid="status-dashboard-error">Some dashboard data could not be loaded. Use Refresh to retry; other data sections remain available.</div>}

@@ -84,6 +84,116 @@ async function checkPhoneLayout(page: Page, path: string): Promise<void> {
   }
 }
 
+async function tabTo(page: Page, selector: string, label: string): Promise<number> {
+  for (let step = 1; step <= 100; step += 1) {
+    await page.keyboard.press("Tab");
+    const isFocused = await page.evaluate(`document.activeElement === document.querySelector(${JSON.stringify(selector)})`) as boolean;
+    if (isFocused) {
+      const visibleFocus = await page.evaluate(`(()=>{const element=document.querySelector(${JSON.stringify(selector)});if(!element)return false;const style=getComputedStyle(element);return element.matches(":focus-visible")&&style.outlineStyle!=="none"&&parseFloat(style.outlineWidth)>=2})()`) as boolean;
+      check(visibleFocus, `${label} should show a visible keyboard focus indicator.`);
+      return step;
+    }
+  }
+  throw new Error(`Keyboard Tab could not reach ${label} in the dashboard.`);
+}
+
+async function checkDashboardKeyboardAccess(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPage(page, "/dashboard");
+  await page.locator(".dashboard-data-status[role=status][aria-live=polite]").waitFor({ state: "visible", timeout: 20_000 });
+  await page.waitForFunction('Boolean(document.querySelector("[data-testid=\\"button-refresh-dashboard\\"]") && !document.querySelector("[data-testid=\\"button-refresh-dashboard\\"]").disabled)', null, { timeout: 20_000 });
+  await page.getByTestId("button-map-layer-traffic").waitFor({ state: "visible", timeout: 20_000 });
+  await page.getByTestId("button-export-records-by-domain.csv").waitFor({ state: "visible", timeout: 20_000 });
+
+  await page.keyboard.press("Tab");
+  check(await page.evaluate('document.activeElement === document.querySelector(".dashboard-topline .work-brand")') as boolean, "The first dashboard Tab should focus the dashboard home link.");
+  check(await page.evaluate('document.activeElement?.matches(".dashboard-topline .work-brand:focus-visible")') as boolean, "The dashboard home link should display visible keyboard focus.");
+
+  const sequence = [
+    ['#dashboard-navigation a[href$="/prototype"]', "Prototype navigation"],
+    ['#dashboard-navigation a[href$="/prototype/traffic"]', "Traffic navigation"],
+    ['#dashboard-navigation a[href$="/prototype/incidents"]', "Incident navigation"],
+    ['#dashboard-navigation a[href$="/prototype/road-conditions"]', "Road reports navigation"],
+    ['#dashboard-navigation a[href$="/prototype/fleet"]', "Fleet navigation"],
+    ['[data-testid="button-refresh-dashboard"]', "Dashboard refresh"],
+    ['[data-testid="button-refresh-options"]', "Refresh options"],
+  ] as const;
+  for (const [selector, label] of sequence) await tabTo(page, selector, label);
+
+  const refreshOptions = page.getByTestId("button-refresh-options");
+  check((await refreshOptions.getAttribute("aria-expanded")) === "false", "Refresh options should expose their closed state.");
+  check((await refreshOptions.getAttribute("aria-controls")) === "dashboard-refresh-menu", "Refresh options should identify the controlled schedule menu.");
+  await page.keyboard.press("Enter");
+  check((await refreshOptions.getAttribute("aria-expanded")) === "true", "Enter should open the refresh schedule.");
+  check(await page.getByRole("group", { name: "Refresh schedule" }).isVisible(), "The refresh menu should have an accessible group name.");
+
+  await page.keyboard.press("Tab");
+  const autoRefresh = page.getByLabel("Enable opt-in auto-refresh");
+  check(await page.evaluate('document.activeElement === document.querySelector("#dashboard-refresh-menu input[type=checkbox]")') as boolean, "Tab from refresh options should reach the labeled auto-refresh checkbox.");
+  await page.keyboard.press("Space");
+  check(await autoRefresh.isChecked(), "The auto-refresh checkbox should toggle with Space.");
+  await page.keyboard.press("Space");
+  check(!(await autoRefresh.isChecked()), "The auto-refresh checkbox should toggle off with Space.");
+
+  await page.keyboard.press("Tab");
+  check(await page.evaluate('document.activeElement === document.querySelector("#dashboard-refresh-menu button:nth-of-type(1)")') as boolean, "The refresh interval buttons should follow the checkbox in tab order.");
+  check((await page.getByRole("button", { name: "Every 5 minutes" }).getAttribute("aria-pressed")) === "true", "The selected refresh interval should be announced as pressed.");
+  await page.keyboard.press("Tab");
+  check(await page.evaluate('document.activeElement === document.querySelector("#dashboard-refresh-menu button:nth-of-type(2)")') as boolean, "The 15-minute interval should be reachable by Tab.");
+  await page.keyboard.press("Enter");
+  check((await refreshOptions.getAttribute("aria-expanded")) === "false", "Choosing an interval should close the menu.");
+  check(await page.evaluate('document.activeElement === document.querySelector("[data-testid=\\"button-refresh-options\\"]")') as boolean, "Choosing an interval should return focus to Refresh options.");
+  await page.keyboard.press("Enter");
+  check((await page.getByRole("button", { name: "Every 15 minutes" }).getAttribute("aria-pressed")) === "true", "The changed refresh interval should expose its selected state.");
+  await page.keyboard.press("Tab");
+  check(await page.evaluate('document.activeElement === document.querySelector("#dashboard-refresh-menu input[type=checkbox]")') as boolean, "The open refresh menu should keep its checkbox in keyboard order.");
+  await page.keyboard.press("Escape");
+  check((await refreshOptions.getAttribute("aria-expanded")) === "false", "Escape should close refresh options.");
+  check(await page.evaluate('document.activeElement === document.querySelector("[data-testid=\\"button-refresh-options\\"]")') as boolean, "Escape should return focus to Refresh options.");
+
+  for (const [selector, label] of [
+    ['[data-testid="button-print-dashboard"]', "Print or save dashboard as PDF"],
+    ['[data-testid="button-dashboard-dark"]', "Dashboard theme"],
+  ] as const) await tabTo(page, selector, label);
+
+  const theme = page.getByTestId("button-dashboard-dark");
+  check((await theme.getAttribute("aria-label")) === "Enable dark mode", "The theme control should explain its next action.");
+  check((await theme.getAttribute("aria-pressed")) === "false", "The initial light theme state should be exposed.");
+  await page.keyboard.press("Space");
+  check((await theme.getAttribute("aria-label")) === "Enable light mode" && (await theme.getAttribute("aria-pressed")) === "true", "Keyboard theme changes should update the accessible name and pressed state.");
+  await page.keyboard.press("Space");
+
+  await tabTo(page, '[data-testid="button-export-records-by-domain.csv"]', "Records-by-domain CSV export");
+  const csvExport = page.getByRole("button", { name: "Export Records by domain chart data as CSV" });
+  check(await csvExport.isVisible(), "The CSV export should have a meaningful accessible name.");
+  const downloadPromise = page.waitForEvent("download");
+  await page.keyboard.press("Enter");
+  check((await (await downloadPromise).suggestedFilename()) === "records-by-domain.csv", "Enter should activate the chart CSV export.");
+
+  const layerNames = [
+    ["button-map-layer-traffic", "Traffic observation"],
+    ["button-map-layer-incident", "Incident"],
+    ["button-map-layer-road", "Road report"],
+  ] as const;
+  for (const [testId, name] of layerNames) {
+    const layer = page.getByTestId(testId);
+    await tabTo(page, `[data-testid="${testId}"]`, `${name} map layer`);
+    check(await page.getByRole("button", { name }).isVisible(), `${name} should be understandable from its accessible name.`);
+    const before = await layer.getAttribute("aria-pressed");
+    await page.keyboard.press("Space");
+    check((await layer.getAttribute("aria-pressed")) !== before, `${name} map layer state should change with Space.`);
+    await page.keyboard.press("Space");
+    check((await layer.getAttribute("aria-pressed")) === before, `${name} map layer state should be restorable with Space.`);
+  }
+
+  await tabTo(page, '[data-testid="input-dashboard-search"]', "Record search");
+  check(await page.getByRole("searchbox", { name: "Search records" }).isVisible(), "Dashboard search should have a programmatic label.");
+  await tabTo(page, '[data-testid="select-dashboard-source"]', "Source filter");
+  check(await page.getByRole("combobox", { name: "Source filter" }).isVisible(), "The source filter should have a programmatic label.");
+  check(await page.getByRole("img", { name: "Records by domain chart" }).isVisible(), "Dashboard charts should be identified to assistive technology.");
+  check(await page.getByRole("status").filter({ hasText: "Data sources: application API" }).isVisible(), "The last-updated data status should be announced politely.");
+}
+
 async function checkModuleReadRecovery(
   context: BrowserContext,
   options: { path: string; apiPath: string; expectedRecord: string; errorText: string; recoveredBody?: unknown },
@@ -212,7 +322,9 @@ try {
   await page.route("**/api/**", proxyApiRequest);
   await page.route("https://*.tile.openstreetmap.org/**", (route) => route.abort());
 
-  if (process.env.WFEO_TEST_RECOVERY_ONLY === "1") {
+  if (process.env.WFEO_TEST_ACCESSIBILITY_ONLY === "1") {
+    await checkDashboardKeyboardAccess(page);
+  } else if (process.env.WFEO_TEST_RECOVERY_ONLY === "1") {
     for (const module of moduleReadRecoveryCases) {
       await checkModuleReadRecovery(context, module);
     }
@@ -414,7 +526,9 @@ try {
   await browser.close();
 }
 
-if (process.env.WFEO_TEST_RECOVERY_ONLY === "1") {
+if (process.env.WFEO_TEST_ACCESSIBILITY_ONLY === "1") {
+  console.log(`Dashboard keyboard and screen-reader checks passed: ${assertions} assertions; this mode performs no writes.`);
+} else if (process.env.WFEO_TEST_RECOVERY_ONLY === "1") {
   console.log(`Module recovery checks passed: ${assertions} assertions across all six modules.`);
   console.log("Recovery-only mode uses mocked module API responses and does not create or delete records.");
 } else {
