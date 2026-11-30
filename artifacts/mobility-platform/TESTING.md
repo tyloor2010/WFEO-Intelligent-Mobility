@@ -50,3 +50,17 @@ API checks wrote demonstration-only records to the development database: one `AU
 - Added explicit dark-theme button, metric, and focus colors. The metric grid now uses three columns at intermediate widths and returns to two columns on narrow phones; no fixed-height workaround was added.
 - Verified all six metric widgets and chart panels mounted with API data. Print styling hides navigation and toolbar controls; the print-to-PDF path generated a PDF successfully. The Light control toggled back to the light theme.
 - Checked dark mode at 914 × 596, the compact 457 CSS-pixel layout at 2× device scale, and the light dashboard at 402 × 874. No browser application errors appeared.
+
+## Functionality completion audit
+
+- All 20 declared routes returned HTTP 200 when opened directly: the homepage, public engineering pages, team page, prototype overview, six module routes, and dashboard.
+- The local route-selection smoke test passed 25 assertions. It verified journey and fleet route alternatives, valid and invalid route selections, persistence after list reload, selected-route activity details, and the selected journey emissions flowing into the shared summary.
+- Local Chromium interaction checks passed 39 assertions across all six modules and the dashboard: forms, route comparison/selection, traffic and road filters, incident and maintenance status changes, driver session start/event/end, dashboard refresh/theme/map layer/filters/CSV/print, and empty states.
+- Responsive screenshots covered the homepage on desktop and phone, journey planner on desktop, traffic/fleet/incident/driver pages on phone, and road monitoring on tablet. Browser logs contained no application errors.
+- The latest test run therefore passed 64 assertions (25 API, 39 browser); the earlier 48-assertion API run listed above was not rerun as part of this final pass.
+- Smoke testing added ten test-labeled demonstration records to the local development database: one journey, traffic observation, incident, driver session and event, road report, vehicle, and fleet comparison, plus one route-selection comparison pair. The driver session was completed; no records were deleted or production data changed. The API test refuses non-local hosts.
+- `PORT=5000 BASE_PATH=/mobility-platform pnpm -w run build` — passed after the final code and smoke-test additions; it includes the full workspace typecheck and production builds for the API and web artifacts.
+
+### Verification limits
+
+- A persistent browser automation suite is not configured in this project. The local Chromium checks were targeted, not an exhaustive cross-browser run; not every legacy control or error-state path was driven in-browser.

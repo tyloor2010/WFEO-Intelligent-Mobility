@@ -298,7 +298,9 @@ a { color: inherit; }
 .map-legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#726f64;margin-right:6px}
 .map-legend span:nth-child(2):before{background:#9d654f}.map-legend span:nth-child(3):before{background:#687a65}
 .option-card{border:1px solid #d4d2c8;padding:15px;margin-bottom:10px;background:#fbfaf6}
-.option-card h3{font:400 18px var(--app-font-serif);margin:0 0 10px}
+.option-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.option-card-heading h3{font:400 18px var(--app-font-serif);margin:0;flex:1}
+.option-card-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .option-stats{display:flex;gap:16px;flex-wrap:wrap;color:#5c5e56;font-size:11px}
 .option-stats b{color:#292a25}
 .workflow{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
@@ -336,6 +338,10 @@ a { color: inherit; }
 .dashboard-shell.is-dark .metric-value{color:#f4f3ed}
 .dashboard-shell.is-dark .metric-label,.dashboard-shell.is-dark .metric-foot,
 .dashboard-shell.is-dark .work-kicker,.dashboard-shell.is-dark .map-caption{color:#c0c1b9}
+.dashboard-shell.is-dark .option-card{background:#292a27;border-color:#494a43}
+.dashboard-shell.is-dark .option-stats{color:#c4c5bd}
+.dashboard-shell.is-dark .option-stats b{color:#f1f0ea}
+.dashboard-shell.is-dark .dashboard-filters input,.dashboard-shell.is-dark .dashboard-filters select{background:#222320;border-color:#5b5c54;color:#f1f0ea}
 @media(max-width:850px){
  .page-nav-inner{padding:13px 18px}.nav-groups{display:none}.page-menu{display:block}
  .page-main{padding:56px 24px 75px}.page-columns{grid-template-columns:1fr;gap:35px}

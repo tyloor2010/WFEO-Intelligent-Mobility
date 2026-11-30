@@ -31,6 +31,7 @@ import type {
   DriverSession,
   DriverSessionInput,
   DriverSessionUpdate,
+  FleetOperationUpdate,
   FleetOptimization,
   FleetOptimizationInput,
   HealthStatus,
@@ -39,6 +40,7 @@ import type {
   IncidentUpdate,
   JourneyInput,
   JourneyPlan,
+  JourneyUpdate,
   Notification,
   PlatformSummary,
   RoadReport,
@@ -570,6 +572,95 @@ export const usePlanJourney = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getPlanJourneyMutationOptions(options), queryClient);
+    }
+
+export const getUpdateJourneyUrl = (id: number,) => {
+
+
+
+
+  return `/api/journeys/${id}`
+}
+
+/**
+ * @summary Select a saved journey route
+ */
+export const updateJourney = async (id: number,
+    journeyUpdate: JourneyUpdate, options?: Parameters<typeof customFetch>[1]): Promise<JourneyPlan> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<JourneyPlan>(getUpdateJourneyUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(journeyUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateJourneyMutationKey = () => ['updateJourney'] as const;
+
+export const getUpdateJourneyMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateJourney>>, TError,UpdateJourneyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateJourney>>, TError,UpdateJourneyMutationVariables, TContext> => {
+
+const mutationKey = getUpdateJourneyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateJourney>>, UpdateJourneyMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateJourney(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateJourneyMutationResult = NonNullable<Awaited<ReturnType<typeof updateJourney>>>
+    export type UpdateJourneyMutationBody = BodyType<JourneyUpdate>
+    export type UpdateJourneyMutationError = ErrorType<void>
+    export type UpdateJourneyMutationVariables = {id: number;data: BodyType<JourneyUpdate>}
+
+    /**
+ * @summary Select a saved journey route
+ */
+export const useUpdateJourney = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateJourney>>, TError,UpdateJourneyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateJourney>>,
+        TError,
+        UpdateJourneyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateJourneyMutationOptions(options), queryClient);
     }
 
 export const getGetTrafficSnapshotUrl = () => {
@@ -2162,6 +2253,95 @@ export function useListFleetOperations<TData = Awaited<ReturnType<typeof listFle
 
 
 
+
+export const getUpdateFleetOperationUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/operations/${id}`
+}
+
+/**
+ * @summary Select a saved fleet route
+ */
+export const updateFleetOperation = async (id: number,
+    fleetOperationUpdate: FleetOperationUpdate, options?: Parameters<typeof customFetch>[1]): Promise<FleetOptimization> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FleetOptimization>(getUpdateFleetOperationUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(fleetOperationUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateFleetOperationMutationKey = () => ['updateFleetOperation'] as const;
+
+export const getUpdateFleetOperationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFleetOperation>>, TError,UpdateFleetOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateFleetOperation>>, TError,UpdateFleetOperationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateFleetOperationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateFleetOperation>>, UpdateFleetOperationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateFleetOperation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateFleetOperationMutationResult = NonNullable<Awaited<ReturnType<typeof updateFleetOperation>>>
+    export type UpdateFleetOperationMutationBody = BodyType<FleetOperationUpdate>
+    export type UpdateFleetOperationMutationError = ErrorType<void>
+    export type UpdateFleetOperationMutationVariables = {id: number;data: BodyType<FleetOperationUpdate>}
+
+    /**
+ * @summary Select a saved fleet route
+ */
+export const useUpdateFleetOperation = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFleetOperation>>, TError,UpdateFleetOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateFleetOperation>>,
+        TError,
+        UpdateFleetOperationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateFleetOperationMutationOptions(options), queryClient);
+    }
 
 export const getOptimizeFleetRouteUrl = () => {
 
