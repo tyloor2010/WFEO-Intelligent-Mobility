@@ -1,0 +1,203 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import NotFound from '@/pages/not-found';
+import roadwayImage from './assets/urban-roadway.jpg';
+import {
+  Route,
+  Switch,
+  useLocation,
+  Router as WouterRouter,
+} from 'wouter';
+
+const queryClient = new QueryClient();
+
+function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = 'WFEO Intelligent Mobility Platform';
+    const description =
+      'Connecting transportation, road intelligence, and sustainable mobility through one integrated system.';
+    const setMeta = (selector: string, attribute: string, value: string) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        if (selector.includes('property')) {
+          element.setAttribute('property', selector.match(/"([^"]+)"/)?.[1] ?? '');
+        } else {
+          element.name = selector.match(/"([^"]+)"/)?.[1] ?? '';
+        }
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[property="og:title"]', 'content', 'WFEO Intelligent Mobility Platform');
+    setMeta('meta[property="og:description"]', 'content', description);
+    setMeta('meta[property="og:type"]', 'content', 'website');
+  }, []);
+
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <main className="site-shell" id="top">
+      <header className="topbar">
+        <div className="nav-inner">
+          <a className="brand" href="#top" aria-label="WFEO Intelligent Mobility Platform home" data-testid="link-brand" onClick={closeMenu}>
+            <span className="brand-symbol" aria-hidden="true" />
+            <span>WFEO / MOBILITY</span>
+          </a>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+            data-testid="button-mobile-menu"
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+          <nav id="primary-navigation" className={`nav-links${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
+            <a href="#overview" onClick={closeMenu} data-testid="link-overview">Overview</a>
+            <a href="#systems" onClick={closeMenu} data-testid="link-systems">Systems</a>
+            <a href="#engineering" onClick={closeMenu} data-testid="link-engineering">Engineering</a>
+            <a href="#impact" onClick={closeMenu} data-testid="link-impact">Impact</a>
+            <a href="#prototype" onClick={closeMenu} data-testid="link-prototype">Prototype</a>
+          </nav>
+        </div>
+      </header>
+
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-copy">
+          <div className="eyebrow">WFEO · Intelligent mobility</div>
+          <h1 id="hero-title">
+            <span>Moving cities</span>
+            <span>toward a smarter</span>
+            <span>future</span>
+          </h1>
+          <p>Connecting transportation, road intelligence, and sustainable mobility through one integrated system.</p>
+          <a href="#overview" className="hero-button" data-testid="button-hero-explore">
+            Explore the platform <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <img className="hero-image" src={roadwayImage} alt="Elevated monochrome view of city streets and moving vehicles" />
+        <div className="hero-index">An integrated mobility vision</div>
+        <div className="hero-scroll" aria-hidden="true">Scroll to explore</div>
+      </section>
+
+      <div className="content">
+        <section className="section" id="overview" aria-labelledby="overview-title">
+          <div className="section-label">01 / Overview</div>
+          <div className="intro-grid">
+            <h2 id="overview-title">A clearer picture of how a city moves.</h2>
+            <div className="intro-copy">
+              <p>Mobility is a shared system: streets, vehicles, people, infrastructure, and the decisions that connect them.</p>
+              <p>The WFEO Intelligent Mobility Platform brings these layers into one engineering conversation—supporting better-informed planning for connected roads and more sustainable movement.</p>
+            </div>
+          </div>
+          <hr className="rule" />
+          <div className="systems" id="systems">
+            <div className="section-label">02 / Systems</div>
+            <div className="system-row">
+              <span className="system-no">01</span>
+              <h3>Connected infrastructure</h3>
+              <p>Road networks are considered as part of a wider system, with the potential to connect infrastructure and mobility services.</p>
+            </div>
+            <div className="system-row">
+              <span className="system-no">02</span>
+              <h3>Road intelligence</h3>
+              <p>Relevant transport and roadway information can help engineers understand conditions and consider coordinated responses.</p>
+            </div>
+            <div className="system-row">
+              <span className="system-no">03</span>
+              <h3>Sustainable mobility</h3>
+              <p>Planning that considers multiple modes and users can support a more balanced approach to how people move through cities.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section engineering" id="engineering" aria-labelledby="engineering-title">
+          <div>
+            <div className="section-label">03 / Engineering</div>
+            <h2 id="engineering-title">Infrastructure, viewed as one connected whole.</h2>
+          </div>
+          <div className="engineering-copy">
+            <p>Intelligent mobility depends on thoughtful integration. The platform frames road systems, information, and transport planning as complementary parts of an evolving urban network.</p>
+            <p>Its engineering perspective is collaborative: make connections legible, examine how systems interact, and keep the needs of people and place in view.</p>
+            <div className="principles">
+              <div><span>A.</span> Interoperability</div>
+              <div><span>B.</span> Context</div>
+              <div><span>C.</span> Stewardship</div>
+            </div>
+          </div>
+        </section>
+
+        <section className="impact" id="impact" aria-labelledby="impact-title">
+          <div className="impact-inner">
+            <div>
+              <div className="section-label">04 / Impact</div>
+              <h2 id="impact-title">Better connections begin with a shared view.</h2>
+            </div>
+            <div className="impact-copy">
+              <strong>Designed around the urban ecosystem</strong>
+              <p>By bringing transportation, road intelligence, and sustainable mobility into a common frame, the platform encourages informed dialogue between the disciplines shaping city movement.</p>
+              <p>It is a foundation for exploration—not a promise of a single answer to every city’s challenges.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section prototype" id="prototype" aria-labelledby="prototype-title">
+          <div className="section-label">05 / Prototype</div>
+          <div className="prototype-panel">
+            <div className="prototype-copy">
+              <div className="eyebrow">Explore the concept</div>
+              <h2 id="prototype-title">A platform for the next mobility conversation.</h2>
+              <p>Explore the connected systems, engineering principles, and sustainable mobility ideas behind the WFEO vision.</p>
+            </div>
+            <a className="prototype-link" href="#overview" data-testid="link-prototype-overview">Return to overview <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+      </div>
+      <footer className="footer">
+        <a href="#top" data-testid="link-footer-home">WFEO / Intelligent Mobility</a>
+        <span>Engineering a connected perspective</span>
+      </footer>
+    </main>
+  );
+}
+
+function Router() {
+  return (
+    // Keep a shared shell (sidebar, navbar) outside the boundary so it
+    // survives a page crash.
+    <RoutedErrorBoundary>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route component={NotFound} />
+      </Switch>
+    </RoutedErrorBoundary>
+  );
+}
+
+function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <Router />
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
