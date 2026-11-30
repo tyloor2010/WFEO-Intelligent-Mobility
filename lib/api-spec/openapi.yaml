@@ -98,6 +98,34 @@ paths:
                 $ref: "#/components/schemas/JourneyPlan"
         "400":
           description: Invalid journey request
+  /journeys/{id}:
+    patch:
+      operationId: updateJourney
+      tags: [journeys]
+      summary: Select a saved journey route
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JourneyUpdate"
+      responses:
+        "200":
+          description: Updated journey with selected route
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JourneyPlan"
+        "400":
+          description: Invalid route selection
+        "404":
+          description: Journey not found
   /traffic:
     get:
       operationId: getTrafficSnapshot
@@ -413,6 +441,34 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/FleetOptimization"
+  /fleet/operations/{id}:
+    patch:
+      operationId: updateFleetOperation
+      tags: [fleet]
+      summary: Select a saved fleet route
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FleetOperationUpdate"
+      responses:
+        "200":
+          description: Updated fleet comparison with selected route
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetOptimization"
+        "400":
+          description: Invalid route selection
+        "404":
+          description: Fleet comparison not found
   /fleet/optimize:
     post:
       operationId: optimizeFleetRoute
@@ -518,7 +574,7 @@ components:
         explanation: { type: string }
     JourneyPlan:
       type: object
-      required: [id, origin, destination, preference, options, assumptions, createdAt, source]
+      required: [id, origin, destination, preference, options, selectedRouteId, assumptions, createdAt, source]
       properties:
         id: { type: integer }
         origin: { type: string }
@@ -527,9 +583,15 @@ components:
         options:
           type: array
           items: { $ref: "#/components/schemas/JourneyOption" }
+        selectedRouteId: { type: string }
         assumptions: { type: string }
         createdAt: { type: string, format: date-time }
         source: { type: string, enum: [simulated] }
+    JourneyUpdate:
+      type: object
+      required: [selectedRouteId]
+      properties:
+        selectedRouteId: { type: string, minLength: 1 }
     TrafficInput:
       type: object
       required: [intersection, latitude, longitude, density, vehiclesPerMinute]
@@ -732,7 +794,7 @@ components:
         explanation: { type: string }
     FleetOptimization:
       type: object
-      required: [id, vehicleId, origin, destination, options, recommendedRouteId, recommendedReason, assumptions, createdAt, source]
+      required: [id, vehicleId, origin, destination, options, recommendedRouteId, selectedRouteId, recommendedReason, assumptions, createdAt, source]
       properties:
         id: { type: integer }
         vehicleId: { type: integer }
@@ -742,10 +804,16 @@ components:
           type: array
           items: { $ref: "#/components/schemas/FleetRoute" }
         recommendedRouteId: { type: string }
+        selectedRouteId: { type: string }
         recommendedReason: { type: string }
         assumptions: { type: string }
         createdAt: { type: string, format: date-time }
         source: { type: string, enum: [simulated] }
+    FleetOperationUpdate:
+      type: object
+      required: [selectedRouteId]
+      properties:
+        selectedRouteId: { type: string, minLength: 1 }
     Notification:
       type: object
       required: [id, title, detail, severity, occurredAt, source]

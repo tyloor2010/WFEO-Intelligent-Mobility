@@ -70,6 +70,7 @@ export const ListJourneysResponseItem = zod.object({
   "transfers": zod.int(),
   "explanation": zod.string()
 })),
+  "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
   "source": zod.enum(['simulated'])
@@ -112,6 +113,44 @@ export const PlanJourneyResponse = zod.object({
   "transfers": zod.int(),
   "explanation": zod.string()
 })),
+  "selectedRouteId": zod.string(),
+  "assumptions": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "source": zod.enum(['simulated'])
+})
+
+
+/**
+ * @summary Select a saved journey route
+ */
+export const UpdateJourneyParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+
+
+
+export const UpdateJourneyBody = zod.object({
+  "selectedRouteId": zod.string().min(1)
+})
+
+export const UpdateJourneyResponse = zod.object({
+  "id": zod.int(),
+  "origin": zod.string(),
+  "destination": zod.string(),
+  "preference": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "mode": zod.string(),
+  "durationMinutes": zod.int(),
+  "distanceKm": zod.number(),
+  "costEstimate": zod.number().describe('Unitless demonstration estimate, not a local fare or currency.'),
+  "emissionsKg": zod.number(),
+  "transfers": zod.int(),
+  "explanation": zod.string()
+})),
+  "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
   "source": zod.enum(['simulated'])
@@ -586,12 +625,52 @@ export const ListFleetOperationsResponseItem = zod.object({
   "explanation": zod.string()
 })),
   "recommendedRouteId": zod.string(),
+  "selectedRouteId": zod.string(),
   "recommendedReason": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
   "source": zod.enum(['simulated'])
 })
 export const ListFleetOperationsResponse = zod.array(ListFleetOperationsResponseItem)
+
+
+/**
+ * @summary Select a saved fleet route
+ */
+export const UpdateFleetOperationParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+
+
+
+export const UpdateFleetOperationBody = zod.object({
+  "selectedRouteId": zod.string().min(1)
+})
+
+export const UpdateFleetOperationResponse = zod.object({
+  "id": zod.int(),
+  "vehicleId": zod.int(),
+  "origin": zod.string(),
+  "destination": zod.string(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "distanceKm": zod.number(),
+  "durationMinutes": zod.int(),
+  "estimatedFuelLiters": zod.number(),
+  "roadSuitability": zod.enum(['suitable', 'caution', 'unsuitable']),
+  "restrictions": zod.array(zod.string()),
+  "score": zod.number(),
+  "explanation": zod.string()
+})),
+  "recommendedRouteId": zod.string(),
+  "selectedRouteId": zod.string(),
+  "recommendedReason": zod.string(),
+  "assumptions": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "source": zod.enum(['simulated'])
+})
 
 
 /**
@@ -628,6 +707,7 @@ export const OptimizeFleetRouteResponse = zod.object({
   "explanation": zod.string()
 })),
   "recommendedRouteId": zod.string(),
+  "selectedRouteId": zod.string(),
   "recommendedReason": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),

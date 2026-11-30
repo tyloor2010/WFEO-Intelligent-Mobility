@@ -14,6 +14,7 @@ export interface JourneyPlan {
   destination: string;
   preference: string;
   options: JourneyOption[];
+  selectedRouteId: string;
   assumptions: string;
   createdAt: Date;
   source: JourneyPlanSource;

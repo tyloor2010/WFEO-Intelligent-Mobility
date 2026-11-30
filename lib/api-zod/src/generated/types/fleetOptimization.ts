@@ -15,6 +15,7 @@ export interface FleetOptimization {
   destination: string;
   options: FleetRoute[];
   recommendedRouteId: string;
+  selectedRouteId: string;
   recommendedReason: string;
   assumptions: string;
   createdAt: Date;

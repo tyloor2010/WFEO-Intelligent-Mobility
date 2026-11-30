@@ -19,6 +19,7 @@ export const fleetOperationsTable = pgTable("fleet_operations", {
   destination: text("destination").notNull(),
   options: jsonb("options").$type<StoredFleetRoute[]>().notNull(),
   recommendedRouteId: text("recommended_route_id").notNull(),
+  selectedRouteId: text("selected_route_id"),
   recommendedReason: text("recommended_reason").notNull(),
   assumptions: text("assumptions").notNull(),
   source: text("source").notNull().default("simulated"),

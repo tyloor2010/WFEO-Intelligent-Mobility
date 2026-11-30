@@ -113,9 +113,15 @@ export interface JourneyPlan {
   destination: string;
   preference: string;
   options: JourneyOption[];
+  selectedRouteId: string;
   assumptions: string;
   createdAt: string;
   source: JourneyPlanSource;
+}
+
+export interface JourneyUpdate {
+  /** @minLength 1 */
+  selectedRouteId: string;
 }
 
 export type TrafficInputDensity = typeof TrafficInputDensity[keyof typeof TrafficInputDensity];
@@ -654,10 +660,16 @@ export interface FleetOptimization {
   destination: string;
   options: FleetRoute[];
   recommendedRouteId: string;
+  selectedRouteId: string;
   recommendedReason: string;
   assumptions: string;
   createdAt: string;
   source: FleetOptimizationSource;
+}
+
+export interface FleetOperationUpdate {
+  /** @minLength 1 */
+  selectedRouteId: string;
 }
 
 export type NotificationSeverity = typeof NotificationSeverity[keyof typeof NotificationSeverity];

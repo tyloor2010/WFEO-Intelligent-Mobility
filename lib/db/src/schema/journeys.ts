@@ -18,6 +18,7 @@ export const journeysTable = pgTable("journeys", {
   destination: text("destination").notNull(),
   preference: text("preference").notNull(),
   options: jsonb("options").$type<StoredJourneyOption[]>().notNull(),
+  selectedRouteId: text("selected_route_id"),
   assumptions: text("assumptions").notNull(),
   source: text("source").notNull().default("simulated"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

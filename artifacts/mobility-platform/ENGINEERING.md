@@ -17,12 +17,12 @@ The OpenAPI document in `lib/api-spec/openapi.yaml` is the API contract. Regener
 
 ## Demonstration modules
 
-- **Journey planning:** compares estimated walking, public-transport, and car options. The planner records a saved scenario and explains missing schedule, fare, route, and accessibility data.
-- **Traffic intelligence:** accepts sample density and vehicle counts, stores an observation, and returns a signal-timing recommendation for review. It never controls a signal.
+- **Journey planning:** compares estimated walking, public-transport, car, and bicycle options. The planner records a saved scenario and selected option, and explains missing schedule, fare, route, and accessibility data.
+- **Traffic intelligence:** accepts sample density and vehicle counts, stores an observation, provides search and density filters for history and map points, and returns a signal-timing recommendation for review. It never controls a signal.
 - **Incident review:** creates an unverified sample incident and lets an operator advance its review status. Response text is advisory; no emergency or maintenance service is contacted.
 - **Driver safety:** records explicitly simulated events and persistent session start/end times. Events may be linked to a session. GPS, speed sensors, accelerometers, and gyroscopes are not read.
-- **Road conditions:** records sample reports, verification state, supporting-observation count, and maintenance-review priority.
-- **Fleet optimization:** compares modeled vehicle/time/fuel/emissions estimates using existing vehicle records and the latest shared traffic context; route suitability remains unverified and is shown as a caution.
+- **Road conditions:** records sample reports, verification state, supporting-observation count, and maintenance-review priority. Search, issue-type, and workflow-status filters apply to both the map and maintenance register.
+- **Fleet optimization:** compares modeled vehicle/time/fuel estimates using existing vehicle records and the latest shared traffic context; the selected comparison route is saved. Route suitability remains unverified and is shown as a caution.
 
 The dashboard reads the shared summary and activity endpoints, supports search/source filtering, manual refresh, optional slow refresh, CSV exports, and browser print/PDF.
 

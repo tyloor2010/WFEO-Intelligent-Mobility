@@ -40,6 +40,9 @@ import {
   UpdateIncidentBody,
   UpdateIncidentParams,
   UpdateIncidentResponse,
+  UpdateJourneyBody,
+  UpdateJourneyParams,
+  UpdateJourneyResponse,
   UpdateRoadReportBody,
   UpdateRoadReportParams,
   UpdateRoadReportResponse,
@@ -49,6 +52,9 @@ import {
   UpdateDriverSessionBody,
   UpdateDriverSessionParams,
   UpdateDriverSessionResponse,
+  UpdateFleetOperationBody,
+  UpdateFleetOperationParams,
+  UpdateFleetOperationResponse,
   GetPlatformSummaryResponse,
   GetTrafficSnapshotResponse,
 } from "@workspace/api-zod";
@@ -76,12 +82,14 @@ const densityScore: Record<string, number> = { low: 20, moderate: 45, high: 72, 
 const severityToNotification: Record<string, string> = { low: "info", moderate: "warning", high: "warning", critical: "urgent" };
 
 function journeyResponse(row: typeof journeysTable.$inferSelect): JourneyPlan {
+  const selectedRoute = row.options.find((option) => option.id === row.selectedRouteId) ?? row.options[0];
   return {
     id: row.id,
     origin: row.origin,
     destination: row.destination,
     preference: row.preference,
     options: row.options,
+    selectedRouteId: selectedRoute?.id ?? "",
     assumptions: row.assumptions,
     createdAt: row.createdAt,
     source: "simulated",
@@ -175,10 +183,13 @@ router.get("/platform/summary", async (req, res): Promise<void> => {
   const [incidentCount] = await db.select({ value: count() }).from(incidentsTable).where(ne(incidentsTable.status, "resolved"));
   const [roadCount] = await db.select({ value: count() }).from(roadReportsTable).where(ne(roadReportsTable.maintenanceStatus, "resolved"));
   const [vehicleCount] = await db.select({ value: count() }).from(vehiclesTable);
-  const journeyRows = await db.select({ options: journeysTable.options }).from(journeysTable);
+  const journeyRows = await db.select({
+    options: journeysTable.options,
+    selectedRouteId: journeysTable.selectedRouteId,
+  }).from(journeysTable);
   const trafficRows = await db.select().from(trafficObservationsTable).orderBy(desc(trafficObservationsTable.createdAt)).limit(7);
   const totalEstimatedCarbon = journeyRows.reduce((total, journey) => {
-    const selected = journey.options[0];
+    const selected = journey.options.find((option) => option.id === journey.selectedRouteId) ?? journey.options[0];
     return total + (selected?.emissionsKg ?? 0);
   }, 0);
   const latestDensities = trafficRows.map((row) => densityScore[row.density] ?? 0);
@@ -253,7 +264,10 @@ router.get("/platform/activity", async (_req, res): Promise<void> => {
       id: `journey-${item.id}`,
       category: "Journey planning",
       title: `${item.origin} to ${item.destination}`,
-      detail: `${item.options.length} illustrative alternatives`,
+      detail: (() => {
+        const selected = item.options.find((option) => option.id === item.selectedRouteId) ?? item.options[0];
+        return `${selected?.label ?? "No route"} selected · ${selected?.durationMinutes ?? "—"} min · ${selected?.costEstimate ?? "—"} cost units · ${selected?.emissionsKg ?? "—"} kg CO₂e est. · ${item.options.length} illustrative alternatives`;
+      })(),
       status: "planned",
       occurredAt: item.createdAt,
       source: "simulated" as const,
@@ -262,7 +276,7 @@ router.get("/platform/activity", async (_req, res): Promise<void> => {
       id: `fleet-${item.id}`,
       category: "Fleet optimization",
       title: `${item.origin} to ${item.destination}`,
-      detail: `${item.options.length} illustrative alternatives · recommended ${item.recommendedRouteId}`,
+      detail: `${item.options.find((route) => route.id === (item.selectedRouteId ?? item.recommendedRouteId))?.label ?? "No route"} selected · ${item.options.length} illustrative alternatives · recommended ${item.recommendedRouteId}`,
       status: "recommendation only",
       occurredAt: item.createdAt,
       source: "simulated" as const,
@@ -296,6 +310,7 @@ router.post("/journeys/plan", async (req, res): Promise<void> => {
     destination: parsed.data.destination.trim(),
     preference: parsed.data.preference,
     options,
+    selectedRouteId: options[0]?.id ?? null,
     assumptions,
     source: "simulated",
   }).returning();
@@ -304,6 +319,35 @@ router.post("/journeys/plan", async (req, res): Promise<void> => {
     return;
   }
   res.status(201).json(PlanJourneyResponse.parse(journeyResponse(row)));
+});
+
+router.patch("/journeys/:id", async (req, res): Promise<void> => {
+  const params = UpdateJourneyParams.safeParse(req.params);
+  const body = UpdateJourneyBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: !params.success ? params.error.message : body.success ? "" : body.error.message });
+    return;
+  }
+  const [current] = await db.select().from(journeysTable)
+    .where(eq(journeysTable.id, params.data.id))
+    .limit(1);
+  if (!current) {
+    res.status(404).json({ error: "Journey plan not found" });
+    return;
+  }
+  if (!current.options.some((option) => option.id === body.data.selectedRouteId)) {
+    res.status(400).json({ error: "Selected route is not part of this journey plan" });
+    return;
+  }
+  const [row] = await db.update(journeysTable)
+    .set({ selectedRouteId: body.data.selectedRouteId })
+    .where(eq(journeysTable.id, params.data.id))
+    .returning();
+  if (!row) {
+    res.status(404).json({ error: "Journey plan not found" });
+    return;
+  }
+  res.json(UpdateJourneyResponse.parse(journeyResponse(row)));
 });
 
 router.get("/traffic", async (_req, res): Promise<void> => {
@@ -655,6 +699,9 @@ router.get("/fleet/operations", async (_req, res): Promise<void> => {
         : ["Road-network suitability and authority restrictions are not verified in this demonstration."],
     })),
     recommendedRouteId: row.recommendedRouteId,
+    selectedRouteId: row.options.some((route) => route.id === row.selectedRouteId)
+      ? row.selectedRouteId!
+      : row.recommendedRouteId,
     recommendedReason:
       "Lowest combined demonstration score across estimated time and fuel; road suitability is unverified, so confirm restrictions before real use.",
     assumptions: row.assumptions,
@@ -687,6 +734,7 @@ router.post("/fleet/optimize", async (req, res): Promise<void> => {
     destination: parsed.data.destination.trim(),
     options,
     recommendedRouteId,
+    selectedRouteId: recommendedRouteId,
     recommendedReason,
     assumptions: `Scenario-only route estimates. The latest shared traffic record (${latestTraffic?.density ?? "none"}, demonstration) informs modeled travel time. ${Number(openRoadCount?.value ?? 0)} open road reports are retained as shared network context, not spatially matched to these routes. No routing, live traffic, fuel-price, or authority restriction feed is connected.`,
     source: "simulated",
@@ -702,6 +750,54 @@ router.post("/fleet/optimize", async (req, res): Promise<void> => {
     destination: row.destination,
     options: row.options,
     recommendedRouteId: row.recommendedRouteId,
+    selectedRouteId: row.selectedRouteId ?? row.recommendedRouteId,
+    recommendedReason: row.recommendedReason,
+    assumptions: row.assumptions,
+    createdAt: row.createdAt,
+    source: "simulated",
+  }));
+});
+
+router.patch("/fleet/operations/:id", async (req, res): Promise<void> => {
+  const params = UpdateFleetOperationParams.safeParse(req.params);
+  const body = UpdateFleetOperationBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: !params.success ? params.error.message : body.success ? "" : body.error.message });
+    return;
+  }
+  const [current] = await db.select().from(fleetOperationsTable)
+    .where(eq(fleetOperationsTable.id, params.data.id))
+    .limit(1);
+  if (!current) {
+    res.status(404).json({ error: "Fleet comparison not found" });
+    return;
+  }
+  if (!current.options.some((route) => route.id === body.data.selectedRouteId)) {
+    res.status(400).json({ error: "Selected route is not part of this fleet comparison" });
+    return;
+  }
+  const [row] = await db.update(fleetOperationsTable)
+    .set({ selectedRouteId: body.data.selectedRouteId })
+    .where(eq(fleetOperationsTable.id, params.data.id))
+    .returning();
+  if (!row) {
+    res.status(404).json({ error: "Fleet comparison not found" });
+    return;
+  }
+  res.json(UpdateFleetOperationResponse.parse({
+    id: row.id,
+    vehicleId: row.vehicleId,
+    origin: row.origin,
+    destination: row.destination,
+    options: row.options.map((route) => ({
+      ...route,
+      roadSuitability: "caution" as const,
+      restrictions: route.restrictions.length
+        ? route.restrictions
+        : ["Road-network suitability and authority restrictions are not verified in this demonstration."],
+    })),
+    recommendedRouteId: row.recommendedRouteId,
+    selectedRouteId: row.selectedRouteId ?? row.recommendedRouteId,
     recommendedReason: row.recommendedReason,
     assumptions: row.assumptions,
     createdAt: row.createdAt,
