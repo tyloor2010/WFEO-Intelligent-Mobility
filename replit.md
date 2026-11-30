@@ -24,7 +24,11 @@ An integrated mobility engineering website with a shared-data prototype and oper
 ## Where things live
 
 - `artifacts/mobility-platform/src/App.tsx` — approved homepage, route table, and shared app providers
-- `artifacts/mobility-platform/src/pages/platform-pages.tsx` — public engineering pages, prototype workbench, maps, and dashboard
+- `artifacts/mobility-platform/src/pages/public-pages.tsx` — public engineering pages
+- `artifacts/mobility-platform/src/pages/platform-pages.tsx` — interactive prototype workbench
+- `artifacts/mobility-platform/src/pages/dashboard-page.tsx` — operational dashboard
+- `artifacts/mobility-platform/src/components/mobility-maps.tsx` — lazily loaded Leaflet maps
+- `artifacts/mobility-platform/src/components/dashboard-chart.tsx` — lazily loaded dashboard charts
 - `artifacts/mobility-platform/src/index.css` — shared editorial and operations design system
 - `artifacts/api-server/src/routes/mobility.ts` — validated application endpoints and persistence workflows
 - `lib/api-spec/openapi.yaml` — source API contract; generated hooks and Zod schemas live in `lib/api-client-react` and `lib/api-zod`

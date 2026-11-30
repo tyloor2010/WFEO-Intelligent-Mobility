@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth, useClerk } from "@clerk/react";
@@ -21,13 +21,11 @@ import {
 import type {
   Incident, RoadReport, Vehicle, TrafficObservation, JourneyPlan, FleetOptimization, DriverSession,
 } from "@workspace/api-client-react";
-import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip,
-  XAxis, YAxis,
-} from "recharts";
-import { ArrowRight, Check, ChevronDown, Download, Moon, Printer, RefreshCw, Sun } from "lucide-react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
+import type { MapPoint } from "@/components/mobility-maps";
+
+const OperationsMap = lazy(() => import("@/components/mobility-maps").then(({ OperationsMap }) => ({ default: OperationsMap })));
+const RoutePreviewMap = lazy(() => import("@/components/mobility-maps").then(({ RoutePreviewMap }) => ({ default: RoutePreviewMap })));
 
 const publicContent: Record<string, { section: string; title: string; lede: string; intro: string; heading: string; body: string; points: string[]; next: [string, string] }> = {
   "/about": { section: "Project / 01", title: "One mobility system. Many connected decisions.", lede: "WFEO Intelligent Mobility is a modular engineering demonstration for safer, more sustainable transport decisions.", intro: "The project connects passenger journeys, road intelligence, incident review, driver safety, maintenance reporting, and fleet planning through one shared application data surface.", heading: "A platform concept, not a city deployment", body: "Each workflow exposes its inputs, calculation assumptions, source labels, and limits. Real cameras, phone sensors, dispatch, and signal controllers remain outside the current demonstration.", points: ["Passengers compare modeled or provider-backed route distance and time.", "Drivers can explore simulated safety warnings without device monitoring.", "Authorities can review demonstration incidents and maintenance reports.", "Fleet operators can inspect route assumptions without treating sample road profiles as clearance."], next: ["Platform overview", "/platform"] },
@@ -117,71 +115,8 @@ export function PublicPage({ path }: { path: string }) {
   </main><footer className="page-foot"><Link href="/">WFEO / Intelligent Mobility</Link><span>Engineering a connected perspective · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></span></footer></div>;
 }
 
-type MapPoint = { lat: number; lng: number; title: string; detail: string; category?: "incident" | "road" | "traffic" };
-function OperationsMap({ points }: { points: MapPoint[] }) {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const [layers, setLayers] = useState({ traffic: true, incident: true, road: true });
-  const pointsKey = JSON.stringify(points);
-  useEffect(() => {
-    if (!hostRef.current) return;
-    const allPoints = JSON.parse(pointsKey) as MapPoint[];
-    const mapPoints = allPoints.filter((point) => layers[point.category ?? "traffic"]);
-    const map = L.map(hostRef.current, { scrollWheelZoom: true }).setView([0, 0], 2);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 }).addTo(map);
-    const colors = { incident: "#9d654f", road: "#687a65", traffic: "#726f64" };
-    mapPoints.forEach((point) => {
-      const marker = L.circleMarker([point.lat, point.lng], { radius: 8, color: colors[point.category ?? "traffic"], fillColor: colors[point.category ?? "traffic"], fillOpacity: .85 });
-      marker.bindPopup(`<strong>${point.title.replace(/[<>&"]/g,"")}</strong><br>${point.detail.replace(/[<>&"]/g,"")}<br><small>Sample coordinate from demonstration record</small>`);
-      marker.addTo(map);
-      marker.on("click", () => marker.openPopup());
-    });
-    if (mapPoints.length === 1) map.setView([mapPoints[0]!.lat, mapPoints[0]!.lng], 13);
-    else if (mapPoints.length > 1) {
-      map.fitBounds(L.latLngBounds(mapPoints.map((point) => [point.lat, point.lng])), { padding: [28, 28], maxZoom: 13 });
-    }
-    const resize = () => map.invalidateSize();
-    const resizeTimer = window.setTimeout(resize, 100);
-    return () => { window.clearTimeout(resizeTimer); map.remove(); };
-  }, [pointsKey, layers]);
-  return <><div className="map-frame" ref={hostRef} aria-label="Interactive OpenStreetMap. Pan and zoom; select a sample data marker."/><div className="map-legend">
-    {([["traffic","Traffic observation"],["incident","Incident"],["road","Road report"]] as const).map(([key,label])=><button className="map-layer-toggle" key={key} type="button" aria-pressed={layers[key]} onClick={()=>setLayers(current=>({...current,[key]:!current[key]}))} data-testid={`button-map-layer-${key}`}><span className={`map-key ${key}`}/>{label}</button>)}
-  </div><p className="map-caption">OpenStreetMap tiles · Toggle layers or select markers for record details. Any coordinates displayed are sample coordinates from demonstration records, not verified events.</p></>;
-}
-
-type RoutePreview = { label: string; color: string };
-type MapCoordinate = { latitude: number; longitude: number };
-
-function RoutePreviewMap({ from, to, routes }: { from: MapCoordinate; to: MapCoordinate; routes: RoutePreview[] }) {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const routesKey = JSON.stringify(routes);
-  useEffect(() => {
-    if (!hostRef.current) return;
-    const routeOptions = JSON.parse(routesKey) as RoutePreview[];
-    const map = L.map(hostRef.current, { scrollWheelZoom: true });
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 19,
-    }).addTo(map);
-    const start: [number, number] = [from.latitude, from.longitude];
-    const end: [number, number] = [to.latitude, to.longitude];
-    L.circleMarker(start, { radius: 6, color: "#23251f", fillColor: "#f7f6f1", fillOpacity: 1 }).bindPopup("Sample origin coordinate").addTo(map);
-    L.circleMarker(end, { radius: 6, color: "#23251f", fillColor: "#f7f6f1", fillOpacity: 1 }).bindPopup("Sample destination coordinate").addTo(map);
-    const delta = routeOptions.length > 1 ? 0.0012 : 0;
-    routeOptions.forEach((route, index) => {
-      const offset = (index - (routeOptions.length - 1) / 2) * delta;
-      const middle: [number, number] = [
-        (from.latitude + to.latitude) / 2 + offset,
-        (from.longitude + to.longitude) / 2 - offset,
-      ];
-      L.polyline([start, middle, end], { color: route.color, weight: 4, opacity: 0.82 })
-        .bindPopup(`${route.label} · illustrative line only`)
-        .addTo(map);
-    });
-    map.fitBounds(L.latLngBounds([start, end]), { padding: [32, 32], maxZoom: 14 });
-    const resizeTimer = window.setTimeout(() => map.invalidateSize(), 100);
-    return () => { window.clearTimeout(resizeTimer); map.remove(); };
-  }, [from.latitude, from.longitude, routesKey, to.latitude, to.longitude]);
-  return <><div className="map-frame" ref={hostRef} aria-label="Interactive route preview map. Pan and zoom; lines are illustrative straight-line scenarios, not turn-by-turn road routes."/><div className="map-legend">{routes.map(route=><span className="route-key" key={route.label} style={{"--legend-color":route.color} as CSSProperties}>{route.label}</span>)}</div><p className="map-caption">OpenStreetMap base · straight-line overlays are illustrative scenarios between sample coordinates, not road geometry, navigation, or verified route suitability.</p></>;
+function MapSlot({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<div className="skeleton map-loading" role="status">Loading interactive map</div>}>{children}</Suspense>;
 }
 
 function exportCsv(name: string, rows: Record<string, string | number>[]) {
@@ -467,8 +402,8 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
 
   return <div className="work-shell"><header className="work-top"><div className="work-top-inner">
     <Link className="work-brand" href="/"><span className="brand-symbol" aria-hidden="true"/>WFEO / Intelligent Mobility</Link>
-    <button className="page-menu" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} data-testid="button-work-menu">{menuOpen ? "Close tools" : "Tools"}</button>
-    <nav className={`work-tabs${menuOpen ? " is-open" : ""}`} aria-label="Operational modules">{tabs.map(([label,href])=><Link key={href} href={href} aria-current={location===href?"page":undefined}>{label}</Link>)}</nav>
+    <button className="page-menu" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="work-navigation" data-testid="button-work-menu">{menuOpen ? "Close tools" : "Tools"}</button>
+    <nav id="work-navigation" className={`work-tabs${menuOpen ? " is-open" : ""}`} aria-label="Operational modules">{tabs.map(([label,href])=><Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={location===href?"page":undefined}>{label}</Link>)}</nav>
   </div></header>
   <main className="work-content">{heading}
     <div className="write-access-banner" role="note">
@@ -529,7 +464,7 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
              {journeyMapPreviewCurrent && journey.options.some((option) => option.source === "google-maps")
                ? <p className="map-caption">Google Maps route geometry is not displayed on the OpenStreetMap map. <a href={googleMapsDirectionsUrl(journey.origin,journey.destination,googleMapsModeForJourney(journey.selectedRouteId))} target="_blank" rel="noreferrer">Open directions in Google Maps ↗</a></p>
                : journeyMapPreviewCurrent
-               ? <RoutePreviewMap from={{ latitude: Number(journeyForm.originLatitude), longitude: Number(journeyForm.originLongitude) }} to={{ latitude: Number(journeyForm.destinationLatitude), longitude: Number(journeyForm.destinationLongitude) }} routes={journey.options.map((option,index)=>({label:option.label||labelize(option.mode),color:option.id===journey.selectedRouteId?"#24251f":["#777970","#9a816b","#71836f","#776b7e"][index%4]!}))}/>
+                ? <MapSlot><RoutePreviewMap from={{ latitude: Number(journeyForm.originLatitude), longitude: Number(journeyForm.originLongitude) }} to={{ latitude: Number(journeyForm.destinationLatitude), longitude: Number(journeyForm.destinationLongitude) }} routes={journey.options.map((option,index)=>({label:option.label||labelize(option.mode),color:option.id===journey.selectedRouteId?"#24251f":["#777970","#9a816b","#71836f","#776b7e"][index%4]!}))}/></MapSlot>
                : <p className="map-caption">Map preview omitted for this saved plan because its editable sample coordinates were not stored.</p>}
              <p className="map-caption">Assumptions: {journey.assumptions}</p>
            </> : <div className="empty-state">Submit an origin and destination to see API-calculated alternatives. The map uses editable sample coordinates and illustrative lines, not a real road route.</div>}
@@ -559,7 +494,7 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
          </div>
           {renderRows(trafficQ.isLoading||trafficQ.isFetching,!!trafficQ.isError,filteredTrafficObservations.map((o:TrafficObservation)=>({id:o.id,title:o.intersection,detail:`${o.density} · ${o.vehiclesPerMinute} vehicles/min · estimated queue ${o.queueEstimateVehicles ?? "—"} · green ${o.suggestedGreenSeconds}s · ${o.signalSafetyPlan?.status ?? "safety plan unavailable"} · ${o.recommendation}`,source:o.source,time:o.createdAt})), trafficQ.data?.observations.length ? "No traffic events match the current filters." : "No traffic observations in the returned snapshot.")}</div>
       <div className="work-panel span-5"><h2>Vehicle classification</h2><p className="panel-note">Counts below are API-provided demonstration values, not computer-vision detections.</p>{trafficQ.data ? <div className="data-list">{Object.entries(trafficQ.data.vehicleCounts).map(([type,count])=><div className="data-row" key={type}><strong>{labelize(type)}</strong><span className="tag">{count} sample</span></div>)}</div>:<div className="empty-state">Classification counts are not available.</div>}</div>
-       <div className="work-panel span-12"><h2>Intersection map</h2><p className="panel-note">Selectable observation points follow the traffic filters above.</p>{trafficQ.isLoading?<div className="skeleton"/>:trafficQ.isError?<div className="error-state">Traffic locations unavailable.</div>:filteredTrafficObservations.length?<OperationsMap points={filteredTrafficObservations.map(o=>({lat:o.latitude,lng:o.longitude,title:o.intersection,detail:`${o.density} · ${o.vehiclesPerMinute} vehicles/min`,category:"traffic"}))}/>:<div className="empty-state">{trafficQ.data?.observations.length ? "No locations match the current filters." : "No geolocated traffic observations returned."}</div>}</div>
+       <div className="work-panel span-12"><h2>Intersection map</h2><p className="panel-note">Selectable observation points follow the traffic filters above.</p>{trafficQ.isLoading?<div className="skeleton"/>:trafficQ.isError?<div className="error-state">Traffic locations unavailable.</div>:filteredTrafficObservations.length?<MapSlot><OperationsMap points={filteredTrafficObservations.map(o=>({lat:o.latitude,lng:o.longitude,title:o.intersection,detail:`${o.density} · ${o.vehiclesPerMinute} vehicles/min`,category:"traffic"}))}/></MapSlot>:<div className="empty-state">{trafficQ.data?.observations.length ? "No locations match the current filters." : "No geolocated traffic observations returned."}</div>}</div>
     </section>}
     {currentModule === "incidents" && <section className="work-grid">
       <div className="work-panel span-5"><h2>Log a simulated event</h2><p className="panel-note">This creates an incident record and a simulated notification only. No dispatcher or emergency service is contacted.</p><form className="work-form" onSubmit={e=>{e.preventDefault();createIncident.mutate({data:{...incidentForm,latitude:Number(incidentForm.latitude),longitude:Number(incidentForm.longitude),eventType:incidentForm.eventType as "collision-risk"|"wrong-way"|"stopped-vehicle"|"road-hazard"|"traffic-disturbance"|"medical-emergency"|"fire",severity:incidentForm.severity as "low"|"moderate"|"high"|"critical",responseCategory:incidentForm.responseCategory as "traffic-authority"|"ambulance"|"fire-service"|"road-maintenance"}},{onSuccess:()=>done("Simulated incident created. Response is advisory; verification and authorized human review remain required.",[getListIncidentsQueryKey(),getListPlatformActivityQueryKey(),getListNotificationsQueryKey()]),onError:()=>setNotice("Incident record could not be created.")})}}>
@@ -572,7 +507,7 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
         <div className="field full"><label htmlFor="incident-description">Description (min. 3 characters)</label><textarea id="incident-description" required minLength={3} value={incidentForm.description} onChange={e=>setIncidentForm({...incidentForm,description:e.target.value})}/></div>
         <div className="field full"><button className="work-button" disabled={!canWrite||createIncident.isPending} data-testid="button-create-incident">Create simulated incident</button></div></form></div>
        <div className="work-panel span-7"><h2>Incident register</h2><p className="panel-note">Workflow: new → under review → verified → response recommended → resolved.</p>{renderRows(incidentQ.isLoading||incidentQ.isFetching,!!incidentQ.isError,(incidentQ.data??[]).map((i:Incident)=>({id:i.id,title:labelize(i.eventType),detail:`${i.location} · ${i.severity} · ${i.recommendedResponse}`,status:i.status,source:i.source,time:i.detectedAt,action:i.status==="resolved"?<span className="tag good">Complete</span>:canWrite?<button type="button" className="work-button secondary" disabled={updateIncident.isPending} aria-label={`Advance review for ${i.location}`} onClick={()=>updateIncident.mutate({id:i.id,data:{status:i.status==="new"?"under-review":i.status==="under-review"?"verified":i.status==="verified"?"response-recommended":"resolved",verificationStatus:i.verificationStatus==="unverified"?"under-review":"verified"}},{onSuccess:()=>done("Incident workflow status updated.",[getListIncidentsQueryKey()]),onError:()=>setNotice("Incident status update failed.")})} data-testid={`button-review-incident-${i.id}`}>Advance</button>:null})), "No incident records have been returned.")}</div>
-      <div className="work-panel span-12"><h2>Incident geography</h2><p className="panel-note">Markers are sample locations from incident records and are not verified in the physical world.</p>{incidentQ.isLoading?<div className="skeleton"/>:incidentQ.isError?<div className="error-state">Incident locations unavailable.</div>:incidentQ.data?.length?<OperationsMap points={incidentQ.data.map(i=>({lat:i.latitude,lng:i.longitude,title:labelize(i.eventType),detail:`${i.location} · ${i.severity} · ${i.status}`,category:"incident"}))}/>:<div className="empty-state">No incident coordinates returned.</div>}</div>
+       <div className="work-panel span-12"><h2>Incident geography</h2><p className="panel-note">Markers are sample locations from incident records and are not verified in the physical world.</p>{incidentQ.isLoading?<div className="skeleton"/>:incidentQ.isError?<div className="error-state">Incident locations unavailable.</div>:incidentQ.data?.length?<MapSlot><OperationsMap points={incidentQ.data.map(i=>({lat:i.latitude,lng:i.longitude,title:labelize(i.eventType),detail:`${i.location} · ${i.severity} · ${i.status}`,category:"incident"}))}/></MapSlot>:<div className="empty-state">No incident coordinates returned.</div>}</div>
        <div className="work-panel span-12"><h2>Incident notification workflow</h2><div className="workflow">{["Event recorded","Location attached","Category and severity reviewed","Response category recommended","Simulation notification created · not sent externally","Authorized operator review"].map(s=><span className="workflow-step" key={s}>{s}</span>)}</div><p className="panel-note">Notification status is simulated and response status follows the incident workflow. No ambulance, fire service, police, or road agency receives a message.</p></div>
     </section>}
     {currentModule === "driver-safety" && <section className="work-grid">
@@ -606,7 +541,7 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
            <label>Maintenance status<select value={roadStatus} onChange={e=>setRoadStatus(e.target.value)} data-testid="select-road-status-filter"><option value="all">All statuses</option>{["reported","under-review","verified","assigned","under-maintenance","resolved"].map(x=><option key={x} value={x}>{labelize(x)}</option>)}</select></label>
            <label>Issue type<select value={roadIssueType} onChange={e=>setRoadIssueType(e.target.value)} data-testid="select-road-type-filter"><option value="all">All issue types</option>{["pothole","uneven-surface","speed-bump","vibration"].map(x=><option key={x} value={x}>{labelize(x)}</option>)}</select></label>
          </div>
-         {roadQ.isLoading?<div className="skeleton"/>:roadQ.isError?<div className="error-state" role="alert">Road report map unavailable.</div>:filteredRoadReports.length?<OperationsMap points={roadPoints}/>:<div className="empty-state">{roadQ.data?.length ? "No road reports match the current filters." : "No road report locations have been returned."}</div>}</div>
+          {roadQ.isLoading?<div className="skeleton"/>:roadQ.isError?<div className="error-state" role="alert">Road report map unavailable.</div>:filteredRoadReports.length?<MapSlot><OperationsMap points={roadPoints}/></MapSlot>:<div className="empty-state">{roadQ.data?.length ? "No road reports match the current filters." : "No road report locations have been returned."}</div>}</div>
        <div className="work-panel span-12"><h2>Maintenance register</h2><p className="panel-note">Reported → Under review → Verified → Assigned → Under maintenance → Resolved. Status changes are tracked through API-supported updates; the filters above apply to this register and its map.</p>{renderRows(roadQ.isLoading||roadQ.isFetching,!!roadQ.isError,filteredRoadReports.map((r:RoadReport)=>({id:r.id,title:labelize(r.issueType),detail:`${r.location} · ${r.severity} · ${r.supportingObservations} supporting observations · priority ${r.maintenancePriority}`,status:r.maintenanceStatus,source:r.source,time:r.reportedAt,action:r.maintenanceStatus==="resolved"?<span className="tag good">Complete</span>:canWrite?<button className="work-button secondary" type="button" disabled={updateRoad.isPending} onClick={()=>updateRoad.mutate({id:r.id,data:{verificationStatus:r.verificationStatus==="unverified"?"under-review":"verified",maintenanceStatus:r.maintenanceStatus==="reported"?"under-review":r.maintenanceStatus==="under-review"?"verified":r.maintenanceStatus==="verified"?"assigned":r.maintenanceStatus==="assigned"?"under-maintenance":"resolved",supportingObservations:Math.max(1,r.supportingObservations)}},{onSuccess:()=>done("Road report review stage updated.",[getListRoadReportsQueryKey()]),onError:()=>setNotice("Maintenance status update failed.")})} data-testid={`button-advance-road-${r.id}`}>Advance status</button>:null})), roadQ.data?.length ? "No road reports match the current filters." : "No road reports have been returned.")}</div>
     </section>}
     {currentModule === "fleet" && <section className="work-grid">
@@ -656,7 +591,7 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
               {fleetMapPreviewCurrent && fleetResult.options.some((route) => route.source === "google-maps")
                 ? <p className="map-caption">Google Maps route geometry is not displayed on the OpenStreetMap map. <a href={googleMapsDirectionsUrl(fleetResult.origin,fleetResult.destination)} target="_blank" rel="noreferrer">Open directions in Google Maps ↗</a></p>
                 : fleetMapPreviewCurrent
-                  ? <RoutePreviewMap from={{latitude:Number(fleetForm.originLatitude),longitude:Number(fleetForm.originLongitude)}} to={{latitude:Number(fleetForm.destinationLatitude),longitude:Number(fleetForm.destinationLongitude)}} routes={fleetResult.options.map((route,index)=>({label:route.label,color:route.id===fleetResult.selectedRouteId?"#24251f":["#8a7058","#71836f","#776b7e"][index%3]!}))}/>
+                   ? <MapSlot><RoutePreviewMap from={{latitude:Number(fleetForm.originLatitude),longitude:Number(fleetForm.originLongitude)}} to={{latitude:Number(fleetForm.destinationLatitude),longitude:Number(fleetForm.destinationLongitude)}} routes={fleetResult.options.map((route,index)=>({label:route.label,color:route.id===fleetResult.selectedRouteId?"#24251f":["#8a7058","#71836f","#776b7e"][index%3]!}))}/></MapSlot>
                   : <p className="map-caption">Map preview omitted for this saved scenario because its editable sample coordinates were not stored.</p>}
               <p className="map-caption">Assumptions: {fleetResult.assumptions}</p>
             </>}
@@ -666,7 +601,7 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
     </section>}
     {currentModule === "prototype" && <section className="work-grid">
       <div className="work-panel span-8"><h2>Geographic overview</h2><p className="panel-note">Only API records with coordinates appear. Map base by OpenStreetMap; coordinates in demonstration records are samples.</p>
-        {[trafficQ,incidentQ,roadQ].some(q=>q.isLoading)?<div className="skeleton"/>:[trafficQ,incidentQ,roadQ].some(q=>q.isError)?<div className="error-state" role="alert">Some map layers are unavailable. Use the module pages to retry.</div>:maps.length?<OperationsMap points={maps}/>:<div className="empty-state">No geolocated records returned yet. Add a simulated observation, incident, or road report to explore selectable map points.</div>}
+        {[trafficQ,incidentQ,roadQ].some(q=>q.isLoading)?<div className="skeleton"/>:[trafficQ,incidentQ,roadQ].some(q=>q.isError)?<div className="error-state" role="alert">Some map layers are unavailable. Use the module pages to retry.</div>:maps.length?<MapSlot><OperationsMap points={maps}/></MapSlot>:<div className="empty-state">No geolocated records returned yet. Add a simulated observation, incident, or road report to explore selectable map points.</div>}
       </div>
       <div className="work-panel span-4"><h2>Shared activity</h2><p className="panel-note">Notifications returned by the application API.</p>{renderRows(notifyQ.isLoading||notifyQ.isFetching,!!notifyQ.isError,(notifyQ.data??[]).map(n=>({id:n.id,title:n.title,detail:n.detail,status:n.severity,source:n.source,time:n.occurredAt})), "No notifications have been returned.")}</div>
       {tabs.slice(0,6).map(([label,href],i)=><article className="work-panel span-4" key={href}><div className="work-kicker">Module 0{i+1}</div><h2 style={{marginTop:9}}>{label}</h2><p className="panel-note">{descriptionMap[(["journey","traffic","incidents","driver-safety","road-conditions","fleet"])[i]]}</p><Link className="work-button secondary" href={href} data-testid={`link-module-${i+1}`}>Open module <ArrowRight size={13}/></Link></article>)}
@@ -675,67 +610,3 @@ export function Workbench({ module = "prototype" }: { module?: string }) {
   </main></div>;
 }
 
-const CHART = { line: "#0079F2", fill: "#dceafe", accent: "#0079F2" };
-const safeRows = (rows: {label:string;value:number}[]) => rows.map(r=>({label:r.label,value:r.value}));
-function DashboardChart({ title, rows, filename, empty, dark, kind="area", loading=false, error=false }: { title:string; rows:{label:string;value:number}[]; filename:string; empty:string; dark:boolean; kind?: "area"|"bar"; loading?:boolean; error?:boolean }) {
-  return <section className="work-panel span-6"><header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><h2>{title}</h2>{rows.length>0&&<button className="work-button secondary no-print" onClick={()=>exportCsv(filename,safeRows(rows))} aria-label={`Export ${title} chart data as CSV`} data-testid={`button-export-${filename}`}><Download size={13}/> CSV</button>}</header>
-    {loading?<div className="skeleton" style={{height:250,marginTop:15}} aria-label={`Loading ${title}`}/>:error?<div className="error-state">{empty}</div>:rows.length===0?<div className="empty-state">{empty}</div>:<div style={{height:250,marginTop:15}}><ResponsiveContainer width="100%" height="100%">{kind==="area"?<AreaChart data={rows}><defs><linearGradient id={`fill-${filename}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={CHART.accent} stopOpacity={.42}/><stop offset="95%" stopColor={CHART.accent} stopOpacity={.03}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke={dark?"#3c3e39":"#deddd5"}/><XAxis dataKey="label" tick={{fontSize:10,fill:dark?"#b3b4ad":"#676960"}}/><YAxis tick={{fontSize:10,fill:dark?"#b3b4ad":"#676960"}}/><Tooltip isAnimationActive={false}/><Area dataKey="value" name={title} type="linear" stroke={CHART.line} fill={`url(#fill-${filename})`} isAnimationActive={false}/></AreaChart>:<BarChart data={rows}><CartesianGrid strokeDasharray="3 3" stroke={dark?"#3c3e39":"#deddd5"}/><XAxis dataKey="label" tick={{fontSize:10,fill:dark?"#b3b4ad":"#676960"}}/><YAxis tick={{fontSize:10,fill:dark?"#b3b4ad":"#676960"}}/><Tooltip isAnimationActive={false}/><Bar dataKey="value" fill={CHART.accent} isAnimationActive={false} radius={[2, 2, 0, 0]}/></BarChart>}</ResponsiveContainer></div>}</section>;
-}
-
-export function Dashboard() {
-  const summary = useGetPlatformSummary(), traffic=useGetTrafficSnapshot(), activity=useListPlatformActivity();
-  const incidents=useListIncidents(), roads=useListRoadReports(), drivers=useListDriverEvents(), vehicles=useListVehicles(), journeys=useListJourneys(), fleetOperations=useListFleetOperations();
-  const notifications=useListNotifications();
-  const client=useQueryClient();
-  const [dark,setDark]=useState(false),[auto,setAuto]=useState(false),[interval,setIntervalMs]=useState(300000),[menu,setMenu]=useState(false),[search,setSearch]=useState(""),[sourceFilter,setSourceFilter]=useState("all");
-  const dropdownRef=useRef<HTMLDivElement>(null);
-  const loading=[summary,traffic,activity,incidents,roads,drivers,vehicles,journeys,fleetOperations,notifications].some(q=>q.isLoading||q.isFetching);
-  const failed=[summary,traffic,activity,incidents,roads,drivers,vehicles,journeys,fleetOperations,notifications].some(q=>q.isError);
-  const keys=[getGetPlatformSummaryQueryKey(),getGetTrafficSnapshotQueryKey(),getListPlatformActivityQueryKey(),getListIncidentsQueryKey(),getListRoadReportsQueryKey(),getListDriverEventsQueryKey(),getListVehiclesQueryKey(),getListJourneysQueryKey(),getListNotificationsQueryKey(),getListFleetOperationsQueryKey()];
-  const refresh=()=>keys.forEach(queryKey=>{void client.invalidateQueries({queryKey});});
-  const dataRows=(activity.data??[]).map((a,i)=>({id:a.id,title:a.title,detail:a.detail,category:a.category,status:a.status,source:a.source,time:a.occurredAt,sort:i}));
-  const filteredRows=dataRows.filter(row=>(sourceFilter==="all"||row.source===sourceFilter)&&`${row.title} ${row.detail} ${row.category} ${row.status} ${row.source}`.toLowerCase().includes(search.toLowerCase()));
-  const dashboardStats = [
-    ["Traffic index",summary.data?.trafficIndex,"API summary · demonstration"],
-    ["Active incidents",summary.data?.activeIncidents,"Shared incident records"],
-    ["Open road reports",summary.data?.openRoadReports,"Shared road reports"],
-    ["Fleet vehicles",summary.data?.fleetVehicles,"Shared vehicle profiles"],
-    ["Saved journeys",summary.data?.savedJourneys,"Shared journey plans"],
-    ["Estimated carbon",summary.data?.estimatedCarbonKg===undefined?undefined:`${summary.data.estimatedCarbonKg} kg`,"Estimated value · assumptions apply"],
-  ];
-  const trend=(summary.data?.trafficTrend??[]).map(t=>({label:t.label,value:t.value}));
-  const trafficTrend=(traffic.data?.trend??[]).map(t=>({label:t.label,value:t.value}));
-  const domainRows=[{label:"Traffic events",value:traffic.data?.observations.length??0},{label:"Incidents",value:incidents.data?.length??0},{label:"Road reports",value:roads.data?.length??0},{label:"Driver events",value:drivers.data?.length??0},{label:"Journeys",value:journeys.data?.length??0},{label:"Vehicles",value:vehicles.data?.length??0},{label:"Fleet scenarios",value:fleetOperations.data?.length??0},{label:"Simulated notices",value:notifications.data?.length??0}];
-  useEffect(()=>{document.documentElement.classList.toggle("dark",dark);return()=>document.documentElement.classList.remove("dark");},[dark]);
-  useEffect(()=>{if(!auto)return;const id=window.setInterval(refresh,Math.max(interval,300000));return()=>window.clearInterval(id);},[auto,interval]);
-  useEffect(()=>{const onOutside=(e:MouseEvent)=>{if(dropdownRef.current&&!dropdownRef.current.contains(e.target as Node))setMenu(false);};document.addEventListener("mousedown",onOutside);return()=>document.removeEventListener("mousedown",onOutside);},[]);
-  const refreshed=summary.dataUpdatedAt?new Date(summary.dataUpdatedAt).toLocaleString():"Waiting for first response";
-  useEffect(() => {
-    applyPageSeo({
-      title: "Operations Dashboard | WFEO Mobility",
-      description: "Review shared demonstration records for traffic, incidents, road reports, vehicles, and modeled journeys.",
-      path: "/dashboard",
-    });
-  }, []);
-  return <div className={`work-shell dashboard-shell${dark?" is-dark":""}`}><header className="work-top"><div className="work-top-inner"><Link className="work-brand" href="/"><span className="brand-symbol" aria-hidden="true"/>WFEO / Mobility operations</Link><nav className="work-tabs" aria-label="Operations dashboard navigation"><Link href="/prototype">Prototype</Link><Link href="/prototype/traffic">Traffic</Link><Link href="/prototype/incidents">Incidents</Link><Link href="/prototype/road-conditions">Road reports</Link><Link href="/prototype/fleet">Fleet</Link></nav></div></header>
-  <main className="work-content"><div className="work-heading"><div><div className="work-kicker">Operations / shared platform data</div><h1>Operational dashboard</h1><p>One view of API-backed demonstration records. Figures are not live city measurements.</p><p className="map-caption">Data sources: application API · demonstration / simulated records · last updated {refreshed}</p></div>
-    <div className="button-row no-print" style={{marginTop:0}}>
-      <div className="refresh-wrap" ref={dropdownRef}><div className="split-refresh"><button type="button" onClick={refresh} disabled={loading} data-testid="button-refresh-dashboard"><RefreshCw size={14}/>{loading?"Refreshing":"Refresh"}</button><button type="button" aria-label="Refresh options" aria-expanded={menu} onClick={()=>setMenu(!menu)} data-testid="button-refresh-options"><ChevronDown size={13}/></button></div>{menu&&<div className="refresh-menu"><label className="refresh-toggle"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Enable opt-in auto-refresh</label><p>Minimum interval: 5 minutes</p>{[{label:"Every 5 minutes",value:300000},{label:"Every 15 minutes",value:900000},{label:"Every hour",value:3600000}].map(opt=><button type="button" key={opt.value} onClick={()=>{setIntervalMs(opt.value);setMenu(false)}}>{opt.label}{interval===opt.value&&<Check size={13}/>}</button>)}</div>}</div>
-      <button className="work-button secondary" type="button" onClick={()=>window.print()} aria-label="Print or save dashboard as PDF" data-testid="button-print-dashboard"><Printer size={14}/> Print / PDF</button>
-      <button className="work-button secondary" type="button" onClick={()=>setDark(!dark)} aria-label="Toggle dashboard dark mode" data-testid="button-dashboard-dark">{dark?<Sun size={14}/>:<Moon size={14}/>} {dark?"Light":"Dark"}</button>
-    </div>
-  </div>
-  {failed&&<div className="error-state" role="alert" style={{marginBottom:15}} data-testid="status-dashboard-error">Some dashboard data could not be loaded. Use Refresh to retry; other data sections remain available.</div>}
-  <div className="metric-row">{dashboardStats.map(([label,value,foot])=><section className="metric" key={String(label)}><div className="metric-label">{label}</div>{loading?<><div className="skeleton" style={{height:31,marginTop:10}}/><div className="metric-foot">Loading API data</div></>:<><div className="metric-value">{value??"—"}</div><div className="metric-foot">{foot}</div></>}</section>)}</div>
-  <section className="work-grid">
-    <DashboardChart title="Platform traffic trend" rows={trend} filename="platform-traffic-trend.csv" empty="No platform trend points returned." dark={dark} loading={summary.isLoading||summary.isFetching} error={!!summary.isError}/>
-    <DashboardChart title="Traffic snapshot trend" rows={trafficTrend} filename="traffic-snapshot-trend.csv" empty="No traffic trend points returned." dark={dark} loading={traffic.isLoading||traffic.isFetching} error={!!traffic.isError}/>
-     <DashboardChart title="Records by domain" rows={domainRows} filename="records-by-domain.csv" empty="No domain records returned." dark={dark} kind="bar" loading={[traffic,incidents,roads,drivers,vehicles,journeys,fleetOperations,notifications].some(q=>q.isLoading||q.isFetching)} error={[traffic,incidents,roads,drivers,vehicles,journeys,fleetOperations,notifications].some(q=>q.isError)}/>
-    <section className="work-panel span-6"><h2>Geographic overview</h2><p className="panel-note">Selectable map points from shared traffic, incident, and road-report API records.</p>
-      {[traffic,incidents,roads].some(q=>q.isLoading)?<div className="skeleton"/>:[traffic,incidents,roads].some(q=>q.isError)?<div className="error-state">One or more map layers unavailable; refresh to retry.</div>:<OperationsMap points={[...(incidents.data??[]).map(i=>({lat:i.latitude,lng:i.longitude,title:labelize(i.eventType),detail:`${i.severity} · ${i.status}`,category:"incident" as const})),...(roads.data??[]).map(r=>({lat:r.latitude,lng:r.longitude,title:labelize(r.issueType),detail:`${r.maintenanceStatus} · ${r.location}`,category:"road" as const})),...(traffic.data?.observations??[]).map(o=>({lat:o.latitude,lng:o.longitude,title:o.intersection,detail:`${o.density} · ${o.vehiclesPerMinute} vehicles/min`,category:"traffic" as const}))]}/>}
-    </section>
-    <section className="work-panel span-6"><h2>Recent platform activity</h2><p className="panel-note">Activity records share the same API source as module workflows.</p>{loading?<div className="skeleton"/>:activity.isError?<div className="error-state">Activity could not be loaded.</div>:dataRows.length===0?<div className="empty-state">No activity items returned.</div>:filteredRows.length===0?<div className="empty-state">No activity matches the current search or source filter.</div>:<div className="data-list">{filteredRows.slice(0,8).map(row=><article className="data-row" key={row.id}><div><strong>{row.title}</strong><p>{row.detail}</p><p>{timeFormat(row.time)} · {labelize(row.source)}</p></div><span className="tag">{labelize(row.status)}</span></article>)}</div>}</section>
-    <section className="work-panel span-12"><h2>Operational records</h2><p className="panel-note">Summary counts above derive from the platform summary API; rows below reflect returned activity. Data is labeled demonstration / simulated at source.</p><div className="dashboard-filters no-print"><label>Search records<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search activity, category, or source" data-testid="input-dashboard-search"/></label><label>Source filter<select value={sourceFilter} onChange={e=>setSourceFilter(e.target.value)} data-testid="select-dashboard-source"><option value="all">All sources</option><option value="demonstration">Demonstration</option><option value="simulated">Simulated</option></select></label></div>{activity.isLoading?<div className="skeleton"/>:activity.isError?<div className="error-state">Activity records unavailable.</div>:dataRows.length===0?<div className="empty-state">No activity records available. Module actions can create records where supported.</div>:filteredRows.length===0?<div className="empty-state">No records match these filters.</div>:<div style={{overflowX:"auto"}}><table className="dashboard-table"><thead><tr><th>Event</th><th>Detail</th><th>Category</th><th>Status</th><th>Source</th><th>Occurred</th></tr></thead><tbody>{filteredRows.map(r=><tr key={r.id}><td>{r.title}</td><td>{r.detail}</td><td>{labelize(r.category)}</td><td>{labelize(r.status)}</td><td>{labelize(r.source)}</td><td>{timeFormat(r.time)}</td></tr>)}</tbody></table></div>}</section>
-     <div className="work-panel span-12"><h2>Operational readiness boundary</h2><p className="panel-note">The dashboard summarizes shared demonstration records, not live city operations. A successful provider route response is the only source of live journey distance/time; modeled values stay labeled.</p><div className="workflow"><span className="workflow-step">Google Maps: route distance/time when available</span><span className="workflow-step">Fare and emissions: editable demo assumptions</span><span className="workflow-step">Camera and phone sensors: not connected</span><span className="workflow-step">Signal timing: human-reviewed recommendation</span><span className="workflow-step">Emergency notice: simulated only</span><span className="workflow-step">Heavy-vehicle access: not verified</span><span className="workflow-step">Auto-refresh: opt-in, minimum 5 minutes</span><span className="workflow-step">Print-to-PDF supported</span></div><p className="panel-note">This shared demonstration database is not approved for real driver, incident, fleet, or agency records.</p></div>
-  </section></main></div>;
-}

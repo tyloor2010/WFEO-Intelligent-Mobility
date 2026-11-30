@@ -7,6 +7,7 @@
     "hello": "tsx ./src/hello.ts",
     "verify-route-selection": "tsx ./src/verify-route-selection.ts",
     "test:mobility-browser": "tsx ./src/verify-mobility-workflows.ts",
+    "test:responsive": "node ./verify-responsive-routes.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
