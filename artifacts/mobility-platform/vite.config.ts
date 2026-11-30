@@ -142,18 +142,6 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, 'dist/public'),
     emptyOutDir: true,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('/node_modules/leaflet/') || id.includes('/leaflet-src.js')) {
-            return 'maps';
-          }
-          if (id.includes('/node_modules/recharts/') || id.includes('/node_modules/d3-')) {
-            return 'charts';
-          }
-        },
-      },
-    },
   },
   server: {
     port,

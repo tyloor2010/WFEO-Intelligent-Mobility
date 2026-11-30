@@ -7,6 +7,8 @@ import NotFound from '@/pages/not-found';
 import { applyPageSeo } from '@/seo';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../site-config';
 import roadwayImage from './assets/roadway-composition.jpg';
+import roadwayImage640 from './assets/roadway-composition-640.webp';
+import roadwayImage1024 from './assets/roadway-composition-1024.webp';
 import { ClerkProvider, SignIn, SignUp, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
@@ -83,8 +85,8 @@ const clerkAppearance = {
   },
 };
 
-const Dashboard = lazy(() => import('@/pages/platform-pages').then(({ Dashboard }) => ({ default: Dashboard })));
-const PublicPage = lazy(() => import('@/pages/platform-pages').then(({ PublicPage }) => ({ default: PublicPage })));
+const Dashboard = lazy(() => import('@/pages/dashboard-page').then(({ Dashboard }) => ({ default: Dashboard })));
+const PublicPage = lazy(() => import('@/pages/public-pages').then(({ PublicPage }) => ({ default: PublicPage })));
 const Workbench = lazy(() => import('@/pages/platform-pages').then(({ Workbench }) => ({ default: Workbench })));
 const TeamPage = lazy(() => import('@/pages/team-page').then(({ TeamPage }) => ({ default: TeamPage })));
 const LegalPage = lazy(() => import('@/pages/legal-pages').then(({ LegalPage }) => ({ default: LegalPage })));
@@ -152,16 +154,23 @@ function Home() {
             Explore the platform <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <img
-          className="hero-image"
-          src={roadwayImage}
-          alt="Elevated monochrome view of city streets and moving vehicles"
-          width={1024}
-          height={1024}
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-        />
+        <picture className="hero-image-frame">
+          <source
+            type="image/webp"
+            srcSet={`${roadwayImage640} 640w, ${roadwayImage1024} 1024w`}
+            sizes="100vw"
+          />
+          <img
+            className="hero-image"
+            src={roadwayImage}
+            alt="Elevated monochrome view of city streets and moving vehicles"
+            width={1024}
+            height={1024}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
       </section>
 
       <div className="content">

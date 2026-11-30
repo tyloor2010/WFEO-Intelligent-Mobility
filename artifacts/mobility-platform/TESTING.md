@@ -101,3 +101,24 @@ API checks wrote demonstration-only records to the development database: one `AU
 - Visual snapshots were inspected for the full dashboard, the new Cost Efficiency page, and the road-conditions module at 402 × 874. The dashboard showed shared records and the new operational-readiness boundary; public pages retained the existing editorial style.
 - The mutation browser suite did not complete because this environment has no signed-in Clerk test session. The anonymous preview correctly disables writes. The runner now accepts a private local Playwright state file through `WFEO_TEST_STORAGE_STATE`; that file must not be committed or be a production session.
 - No real camera, phone-sensor, dispatch, signal-controller, official road-restriction, or local fares/emissions integration was tested or enabled.
+
+## Responsive and performance verification — 2026-12-01
+
+- `PORT=5000 BASE_PATH=/mobility-platform pnpm -w run build` — passed. The full workspace typecheck also passed. API calculation tests passed 10/10 and access-control tests passed 6/6.
+- `pnpm --filter @workspace/scripts run test:responsive` — passed 270/270 route-and-viewport combinations across 27 routes and 10 sizes: 320 × 640, 375 × 812, 431 × 932, 600 × 900, 768 × 1024, 1024 × 768, 1280 × 800, 1440 × 900, 1920 × 1080, and 844 × 390 landscape. No horizontal overflow, off-screen interactive controls, broken images, or browser runtime errors were found. Public, dashboard, and workbench mobile menus were opened and used to navigate.
+- The production-preview browser checks recorded no layout shifts above 0.0011. At 390 × 844, the homepage recorded 512 ms FCP, 560 ms LCP, and 0.0000 CLS; `/about` recorded 492 ms FCP, 804 ms LCP, and 0.0011 CLS; `/dashboard` recorded 444 ms FCP, 752 ms LCP, and 0.0002 CLS. These are single local Chromium samples, not production guarantees.
+- Homepage app assets transferred 187 KB, compared with 390 KB in the earlier same-preview baseline (about 52% less). The homepage no longer downloads chart or map code; dashboard charts and Leaflet maps load only from routes/components that need them. The hero now serves responsive WebP variants (31 KB at 640 px and 79 KB at 1024 px); the original JPEG remains as a fallback.
+- Repeated the build with the dashboard, public engineering, and prototype code in separate route chunks. The original homepage composition, navigation, and typography were not redesigned.
+- This environment did not have Lighthouse installed, so no Lighthouse score or Total Blocking Time is claimed. The measurements above came from Chromium Performance APIs. This pass did not test signed-in mutations or physical iOS, Android, Safari, Firefox, or Edge devices.
+
+### Repeat the responsive checks
+
+Build the app, start a local production preview, then run the browser matrix:
+
+```sh
+PORT=5000 BASE_PATH=/mobility-platform pnpm -w run build
+PORT=5000 BASE_PATH=/mobility-platform pnpm --filter @workspace/mobility-platform exec vite preview --host 127.0.0.1 --port 4173
+pnpm --filter @workspace/scripts run test:responsive
+```
+
+Set `WFEO_TEST_WEB_URL` to another local preview URL when needed. The responsive runner rejects non-local hosts and uses the installed Chromium executable at `/repl/tools/bin/chromium` by default.
