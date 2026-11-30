@@ -1,0 +1,52 @@
+# Verification report
+
+**Date:** 2026-11-30
+
+## Results
+
+- `pnpm -w run typecheck` — passed across the workspace.
+- `PORT=5000 BASE_PATH=/mobility-platform pnpm -w run build` — passed across the workspace, including the API server, web app, and component preview.
+- API health, summary, traffic, incident, driver-event/session, road-report, vehicle, and notification reads — returned successful responses.
+- 48 API assertions passed: all read endpoints, valid creates and updates across the six workflows, read-after-write checks for fleet history and shared activity, validation failures (400), not-found responses (404), and active/completed driver-session conflict handling (409).
+- Fleet comparison results now persist in a history endpoint and are included in the shared activity feed; saved journey and fleet options restore after reload, and older saved comparisons can be selected. Every fleet route is flagged for unverified road suitability, including older saved results.
+- Preview was visually checked at desktop size for the homepage, architecture page, journey planner, fleet module, and dashboard, plus 402 × 874 mobile views of the journey planner, fleet module, and dashboard. The homepage retains its existing cinematic hero; architecture headings now have readable contrast.
+- Browser preview logs showed no application errors. The React DevTools informational message is expected in development.
+- Client loading is code-split: the public landing page does not eagerly load the map and chart bundles.
+
+## Development records added during smoke testing
+
+API checks wrote demonstration-only records to the development database: one `AUDIT ONLY` vehicle profile, one journey, one simulated traffic observation, one incident left under review, one completed simulated driver session with one linked event, one resolved road report, and one saved fleet comparison. An earlier test also moved a seeded road report to under review with three supporting observations. The test vehicle's cargo value was restored after its update check. No production data was changed.
+
+## Scope limits
+
+- No browser click-automation suite is configured. The rendered routes were visually inspected, and their underlying API mutations were exercised directly.
+- Live traffic, camera feeds, transit schedules, emergency dispatch, road-network routing, signal control, and phone sensors are not connected.
+- Journey costs are unitless scenario values, not local fares or currency. Fleet road suitability is unverified for every route. Metrics are estimates under the assumptions shown in the app; route-preview lines are illustrative, not navigable road routes.
+- API write workflows do not require sign-in. Public deployments should be treated as interactive demos, not operational systems or stores for real personal/incident data; access control and abuse controls are still required for operational use.
+- The map depends on public OpenStreetMap tile availability.
+
+## Production-readiness follow-up
+
+- The full workspace typecheck and build passed. The exact static-artifact build command, with its required `PORT` and `/` base path, also passed.
+- The rendered homepage was checked at desktop and mobile sizes. Direct navigation to `/about`, `/platform`, `/prototype/traffic`, and `/dashboard` worked; `/dashboard` loaded API-backed records.
+- Route metadata was checked in a browser for the homepage, a public page, a prototype page, the dashboard, and a nonexistent route. Titles, descriptions, canonical links, and 404 `noindex` behavior matched expectations.
+- The 1200×630 social image, SVG/PNG/ICO favicon set, Apple icon, Android icons, and web manifest all exist and returned successful local responses.
+- The production build generated `robots.txt` and a 20-route sitemap for the currently verified published domain. `VITE_SITE_URL` can override that base for a custom domain or path prefix.
+- API root readiness and `/api/healthz` returned 200 in development and production mode. Production-mode responses included baseline security headers and did not grant CORS access to an unrelated origin; same-origin website requests remained functional.
+- Automated dependency, static-analysis, and privacy/dataflow scans returned no findings after upgrading the moderate `postcss-selector-parser` advisory to a fixed version.
+- No new production deployment was made during these checks. Publish the updated build before expecting the live site or third-party link-preview caches to show these assets and metadata.
+
+## Team page verification
+
+- The new `/team` route returned 200 directly; the homepage also returned 200 after the web workflow restarted.
+- The team page was visually checked at desktop (1280 × 900) and mobile (402 × 874) sizes. The homepage was checked to confirm its approved hero composition remained intact; only the requested Team navigation link was added.
+- The home navigation, site footer, and public-page Project dropdown link to the team page. The page includes the four supplied member profiles, the separately labeled Project Mentor, and the confirmed spelling “Alaa Hany.”
+- The full workspace typecheck and production build passed. The build includes a separate team-page code chunk and the 20-route sitemap entry for `/team`.
+- The page sets route-specific title and description metadata through the shared SEO helper. No new production deployment was made during these checks.
+
+## Dashboard UI bug fix
+
+- The toolbar controls were not disabled: their shared secondary-button rule forced dark text, which became nearly invisible on the dashboard's dark surface. The compact tablet breakpoint also placed six metrics in two columns, creating a tall three-row block before the charts.
+- Added explicit dark-theme button, metric, and focus colors. The metric grid now uses three columns at intermediate widths and returns to two columns on narrow phones; no fixed-height workaround was added.
+- Verified all six metric widgets and chart panels mounted with API data. Print styling hides navigation and toolbar controls; the print-to-PDF path generated a PDF successfully. The Light control toggled back to the light theme.
+- Checked dark mode at 914 × 596, the compact 457 CSS-pixel layout at 2× device scale, and the light dashboard at 402 × 874. No browser application errors appeared.

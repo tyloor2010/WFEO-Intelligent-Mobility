@@ -6,6 +6,15 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
+
 app.use(
   pinoHttp({
     logger,
@@ -25,10 +34,23 @@ app.use(
     },
   }),
 );
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+if (process.env.NODE_ENV === "production") {
+  const allowedOrigin = process.env.CORS_ORIGIN?.trim();
+  if (allowedOrigin) app.use(cors({ origin: allowedOrigin }));
+} else {
+  app.use(cors());
+}
+app.use(express.json({ limit: "64kb" }));
+app.use(express.urlencoded({ extended: true, limit: "64kb" }));
+
+app.get("/", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
 
 app.use("/api", router);
+app.use((error: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  req.log.error({ err: error }, "Unhandled API error");
+  res.status(500).json({ error: "The request could not be completed" });
+});
 
 export default app;

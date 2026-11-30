@@ -1,0 +1,26 @@
+import { jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+
+export type StoredJourneyOption = {
+  id: string;
+  label: string;
+  mode: string;
+  durationMinutes: number;
+  distanceKm: number;
+  costEstimate: number;
+  emissionsKg: number;
+  transfers: number;
+  explanation: string;
+};
+
+export const journeysTable = pgTable("journeys", {
+  id: serial("id").primaryKey(),
+  origin: text("origin").notNull(),
+  destination: text("destination").notNull(),
+  preference: text("preference").notNull(),
+  options: jsonb("options").$type<StoredJourneyOption[]>().notNull(),
+  assumptions: text("assumptions").notNull(),
+  source: text("source").notNull().default("simulated"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Journey = typeof journeysTable.$inferSelect;

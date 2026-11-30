@@ -1,7 +1,7 @@
 kind = "web"
 previewPath = "/"
-title = "WFEO Intelligent Mobility Platform"
-description = "A cinematic landing page introducing WFEO's integrated approach to transportation, road intelligence, and sustainable urban mobility."
+title = "WFEO | Intelligent Mobility"
+description = "An integrated engineering platform for sustainable journeys, traffic intelligence, road safety, road condition monitoring, and fleet optimization."
 version = "1.0.0"
 id = "artifacts/mobility-platform"
 router = "path"
@@ -15,7 +15,7 @@ localPort = 22817
 run = "pnpm --filter @workspace/mobility-platform run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/mobility-platform", "run", "build" ]
+build = [ "env", "PORT=22817", "BASE_PATH=/", "pnpm", "--filter", "@workspace/mobility-platform", "run", "build" ]
 serve = "static"
 publicDir = "artifacts/mobility-platform/dist/public"
 
