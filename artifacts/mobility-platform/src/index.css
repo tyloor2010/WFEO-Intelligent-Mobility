@@ -461,3 +461,5 @@ a { color: inherit; }
   .split-refresh button:last-child{min-width:44px}
   .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
 }
+.dashboard-shell :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid #45483f;outline-offset:3px}
+.dashboard-shell.is-dark :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:#f1f0ea}

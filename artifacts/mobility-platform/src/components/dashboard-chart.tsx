@@ -42,7 +42,7 @@ export function DashboardChart({ title, rows, filename, empty, dark, kind = "are
     {loading ? <div className="skeleton dashboard-chart-placeholder" role="status" aria-label={`Loading ${title}`}/> :
       error ? <div className="error-state">{empty}</div> :
         rows.length === 0 ? <div className="empty-state">{empty}</div> :
-          <div className="dashboard-chart-canvas">
+          <div className="dashboard-chart-canvas" role="img" aria-label={`${title} chart`}>
             <ResponsiveContainer width="100%" height="100%">
               {kind === "area" ?
                 <AreaChart data={rows}>
