@@ -342,6 +342,8 @@ paths:
                 $ref: "#/components/schemas/RoadReport"
         "400":
           description: Invalid road report
+        "409":
+          description: Possible duplicate simulated report suppressed within the 60-second window
   /road-reports/{id}:
     patch:
       operationId: updateRoadReport
@@ -555,8 +557,24 @@ components:
           enum: [balanced, fastest, lowest-cost, lowest-carbon]
         modes:
           type: array
-          items: { type: string, enum: [walk, transit, car, bicycle] }
+          items: { type: string, enum: [walk, transit, car, bicycle, transit-walk] }
         accessibilityRequired: { type: boolean, default: false }
+        emissionFactorsKgPerKm:
+          type: object
+          description: Editable demonstration assumptions, not locally verified emission factors.
+          properties:
+            walk: { type: number, minimum: 0, maximum: 10 }
+            transit: { type: number, minimum: 0, maximum: 10 }
+            car: { type: number, minimum: 0, maximum: 10 }
+            bicycle: { type: number, minimum: 0, maximum: 10 }
+        occupancyByMode:
+          type: object
+          description: Assumed passengers used to convert vehicle-km factors to per-passenger estimates.
+          properties:
+            walk: { type: number, exclusiveMinimum: 0, maximum: 500 }
+            transit: { type: number, exclusiveMinimum: 0, maximum: 500 }
+            car: { type: number, exclusiveMinimum: 0, maximum: 500 }
+            bicycle: { type: number, exclusiveMinimum: 0, maximum: 500 }
     RouteContextNotice:
       type: object
       required: [id, kind, label, detail, source, distanceMeters, influencesScore]
@@ -592,6 +610,23 @@ components:
         nearbyContext:
           type: array
           items: { $ref: "#/components/schemas/RouteContextNotice" }
+        segments:
+          type: array
+          description: Optional per-segment calculation breakdown; older saved records may omit it.
+          items: { $ref: "#/components/schemas/JourneySegment" }
+    JourneySegment:
+      type: object
+      required: [mode, distanceKm, durationMinutes, costEstimate, emissionsFactorKgPerVehicleKm, occupancy, emissionsKg]
+      properties:
+        mode: { type: string }
+        distanceKm: { type: number }
+        durationMinutes: { type: integer }
+        costEstimate:
+          type: number
+          description: Unitless demonstration estimate, not a local fare or currency.
+        emissionsFactorKgPerVehicleKm: { type: number }
+        occupancy: { type: number }
+        emissionsKg: { type: number }
     JourneyPlan:
       type: object
       required: [id, origin, destination, preference, options, selectedRouteId, assumptions, createdAt, source, providerStatus, providerNotice]
@@ -635,8 +670,37 @@ components:
         vehiclesPerMinute: { type: integer }
         suggestedGreenSeconds: { type: integer }
         recommendation: { type: string }
+        queueEstimateVehicles: { type: number }
+        signalSafetyPlan: { $ref: "#/components/schemas/SignalSafetyPlan" }
         createdAt: { type: string, format: date-time }
         source: { type: string, enum: [simulated] }
+    SignalSafetyPlan:
+      type: object
+      required: [status, currentGreenSeconds, recommendedGreenSeconds, minimumGreenSeconds, maximumGreenSeconds, yellowSeconds, allRedSeconds, pedestrianWalkSeconds, pedestrianClearanceSeconds, conflictCheckPassed, humanApprovalRequired, source, phaseSchedule]
+      properties:
+        status: { type: string, enum: [valid-recommendation, rejected] }
+        currentGreenSeconds: { type: integer }
+        recommendedGreenSeconds: { type: integer }
+        minimumGreenSeconds: { type: integer }
+        maximumGreenSeconds: { type: integer }
+        yellowSeconds: { type: integer }
+        allRedSeconds: { type: integer }
+        pedestrianWalkSeconds: { type: integer }
+        pedestrianClearanceSeconds: { type: integer }
+        conflictCheckPassed: { type: boolean }
+        humanApprovalRequired: { type: boolean }
+        source: { type: string, enum: [demonstration-configuration] }
+        phaseSchedule:
+          type: array
+          description: Sequential demonstration intervals checked for temporal overlap; this is not a real intersection conflict plan.
+          items:
+            type: object
+            required: [phase, startSecond, durationSeconds, endSecond]
+            properties:
+              phase: { type: string, enum: [vehicle-green, yellow-transition, all-red-clearance, pedestrian-walk, pedestrian-clearance] }
+              startSecond: { type: integer }
+              durationSeconds: { type: integer }
+              endSecond: { type: integer }
     TrafficSnapshot:
       type: object
       required: [mode, label, averageSpeedKph, congestionLevel, vehicleCounts, observations, trend]
@@ -664,7 +728,7 @@ components:
       type: object
       required: [eventType, location, latitude, longitude, severity, responseCategory, description]
       properties:
-        eventType: { type: string, enum: [collision-risk, wrong-way, stopped-vehicle, road-hazard, traffic-disturbance] }
+        eventType: { type: string, enum: [collision-risk, wrong-way, stopped-vehicle, road-hazard, traffic-disturbance, medical-emergency, fire] }
         location: { type: string, minLength: 2, maxLength: 140 }
         latitude: { type: number, minimum: -90, maximum: 90 }
         longitude: { type: number, minimum: -180, maximum: 180 }
@@ -822,6 +886,19 @@ components:
         nearbyContext:
           type: array
           items: { $ref: "#/components/schemas/RouteContextNotice" }
+        safetyAssessment:
+          $ref: "#/components/schemas/FleetSafetyAssessment"
+    FleetSafetyAssessment:
+      type: object
+      required: [status, source, roadWidthMeters, roadCondition, residentialExposure, hazardousCargoPermitted, explanation]
+      properties:
+        status: { type: string, enum: [scenario-compatible, rejected, unverified] }
+        source: { type: string, enum: [simulated, unavailable] }
+        roadWidthMeters: { type: ["number", "null"] }
+        roadCondition: { type: string, enum: [good, fair, poor, unknown] }
+        residentialExposure: { type: string, enum: [low, moderate, high, unknown] }
+        hazardousCargoPermitted: { type: ["boolean", "null"] }
+        explanation: { type: string }
     FleetOptimization:
       type: object
       required: [id, vehicleId, origin, destination, options, recommendedRouteId, selectedRouteId, recommendedReason, assumptions, createdAt, source, providerStatus, providerNotice]

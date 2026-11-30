@@ -5,7 +5,9 @@
  * WFEO Intelligent Mobility Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { JourneyInputEmissionFactorsKgPerKm } from './journeyInputEmissionFactorsKgPerKm';
 import type { JourneyInputModesItem } from './journeyInputModesItem';
+import type { JourneyInputOccupancyByMode } from './journeyInputOccupancyByMode';
 import type { JourneyInputPreference } from './journeyInputPreference';
 
 export interface JourneyInput {
@@ -22,4 +24,8 @@ export interface JourneyInput {
   preference: JourneyInputPreference;
   modes?: JourneyInputModesItem[];
   accessibilityRequired?: boolean;
+  /** Editable demonstration assumptions, not locally verified emission factors. */
+  emissionFactorsKgPerKm?: JourneyInputEmissionFactorsKgPerKm;
+  /** Assumed passengers used to convert vehicle-km factors to per-passenger estimates. */
+  occupancyByMode?: JourneyInputOccupancyByMode;
 }

@@ -5,6 +5,7 @@
  * WFEO Intelligent Mobility Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { SignalSafetyPlan } from './signalSafetyPlan';
 import type { TrafficObservationDensity } from './trafficObservationDensity';
 import type { TrafficObservationSource } from './trafficObservationSource';
 
@@ -17,6 +18,8 @@ export interface TrafficObservation {
   vehiclesPerMinute: number;
   suggestedGreenSeconds: number;
   recommendation: string;
+  queueEstimateVehicles?: number;
+  signalSafetyPlan?: SignalSafetyPlan;
   createdAt: Date;
   source: TrafficObservationSource;
 }

@@ -33,16 +33,20 @@ An integrated mobility engineering website with a shared-data prototype and oper
 ## Architecture decisions
 
 - The application API is mounted at `/api`; OpenAPI paths omit that prefix.
-- Route times, costs, fuel, and emissions are scenario calculations, not real routing or measured outcomes.
-- Journey cost outputs are unitless scenario values, not local fares or currency; fleet route suitability remains unverified until road-network and restriction data are connected.
-- Latest shared demonstration traffic changes modeled journey and fleet travel times; road reports remain map context because route geometry is not verified.
-- Map route lines are straight-line illustrations between editable sample coordinates, not road-network directions.
-- Public map imagery uses OpenStreetMap tiles; cameras, transit schedules, phone sensors, dispatch, and signal control are not connected.
-- API write workflows are unauthenticated and intended only for public demonstration use; do not put real driver, incident, or operational data in the app.
+- Google Maps Routes API can supply route distance and travel time when the server connector returns a result; other values remain modeled. Connector failure or unsupported regional coverage must be visibly labeled and use scenario fallbacks.
+- Journey costs are unitless scenario values, not local fares or currency. Emission factors and occupancy are editable demonstration assumptions, not local or official values.
+- Traffic signal timing is bounded recommendation-only logic; preserve green, yellow/all-red, pedestrian-clearance, conflict-check, and human-approval requirements. Never imply controller access.
+- Synthetic fleet profiles may reject sample restriction conflicts, but never present a passing profile as real-road clearance. Heavy or hazardous-cargo routing stays unverified until route-specific authority data is connected.
+- Incident response categories and notices are simulated; do not contact emergency services. Driver/road sensor interactions are simulated, and the app does not read physical phone sensors.
+- Unmatched shared traffic never changes route travel-time estimates. Match local traffic/report context against returned route geometry in memory before showing it; unverified context must not affect scores.
+- Never persist or cache Google Routes results, and never draw Google route geometry over OpenStreetMap tiles. Use a Google Maps directions link for live route viewing.
+- Scenario-only map lines are straight-line illustrations between editable sample coordinates, not road-network directions. Public map imagery uses OpenStreetMap tiles.
+- Every mobility API write requires a signed-in Clerk session and same-origin request. Do not put real driver, incident, or operational data in the app.
+- Public `/terms` and `/privacy` pages are legal drafts for a student project; no registered entity or jurisdiction is supplied. Do not describe them as final legal advice, and do not offer paid plans until payment terms and required legal review are complete.
 
 ## Product
 
-The site introduces the mobility concept, documents its engineering approach, and provides six connected demonstration workflows: journey planning, traffic intelligence, incident review, driver safety, road-condition reporting, and fleet optimization. A shared dashboard summarizes persisted records, activity, and sample geography.
+The site introduces the mobility concept, documents its engineering approach, cost-efficiency strategy, and scalability limits, and provides six connected demonstration workflows: journey planning, traffic intelligence, incident review, driver safety, road-condition reporting, and fleet optimization. A shared dashboard summarizes persisted records, activity, and sample geography.
 
 ## User preferences
 

@@ -4,7 +4,7 @@
 
 ## Repeatable browser regression suite
 
-The persistent Chromium suite covers the six module workflows (journey planning, traffic observations, incident review, driver sessions/events, road reports, and fleet comparisons) plus dashboard filters, refresh, CSV export, print, theme, and map-layer toggles. It also checks phone-width layouts, an empty activity state, and a failed road-report request.
+The persistent Chromium suite covers the six module workflows (journey planning, traffic observations, incident review, driver sessions/events, road reports, and fleet comparisons) plus dashboard filters, refresh, CSV export, print, theme, and map-layer toggles. It also checks editable journey factors and segment math, bounded signal phase timing, incident response categories, the overspeed warning, server-side road-impact duplicate suppression, tanker route rejection, phone-width layouts, an empty activity state, and a failed road-report request.
 
 ### Run it
 
@@ -21,6 +21,8 @@ WFEO_TEST_WEB_URL=http://localhost:22817 \
 WFEO_TEST_API_URL=http://localhost:8080/api \
 pnpm --filter @workspace/scripts run test:mobility-browser
 ```
+
+Mutating browser checks require a signed-in Clerk test session. Set `WFEO_TEST_STORAGE_STATE` to a private local Playwright storage-state file; keep it out of Git and never reuse a production session. Without it, the runner stops before submitting writes and explains the missing session.
 
 The test runner rejects non-loopback hosts, HTTPS targets, API URLs outside `/api`, and `NODE_ENV=production`. It uses the local Chromium executable at `/repl/tools/bin/chromium` by default; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if Chromium is installed elsewhere. Each run creates uniquely labeled demonstration records in the development database, including a completed driver session. Records are not deleted. Never point the development API at a production database.
 
@@ -43,11 +45,12 @@ API checks wrote demonstration-only records to the development database: one `AU
 
 ## Scope limits
 
-- No browser click-automation suite is configured. The rendered routes were visually inspected, and their underlying API mutations were exercised directly.
-- Live traffic, camera feeds, transit schedules, emergency dispatch, road-network routing, signal control, and phone sensors are not connected.
-- Journey costs are unitless scenario values, not local fares or currency. Fleet road suitability is unverified for every route. Metrics are estimates under the assumptions shown in the app; route-preview lines are illustrative, not navigable road routes.
-- API write workflows do not require sign-in. Public deployments should be treated as interactive demos, not operational systems or stores for real personal/incident data; access control and abuse controls are still required for operational use.
-- The map depends on public OpenStreetMap tile availability.
+- Browser automation is targeted, not an exhaustive cross-browser or accessibility audit. Signed-in pages are tested only through the local test harness; the preview screenshot browser does not sign in.
+- Google Maps may provide route distance and time when the server connector and regional coverage work; the development runtime previously fell back to modeled routes. Camera feeds, traffic sensors, transit schedules, official road restrictions, emergency dispatch, signal control, and phone sensors are not connected.
+- Journey costs are unitless scenario values, not local fares or currency. Journey emissions use editable demonstration factors, not official local data. Signal phase intervals and fleet road profiles are simulations, not engineering approval or real-road clearance.
+- Fleet routes remain unverified without official road restrictions. A sample profile that passes only means it is scenario-compatible. Real driver, incident, fleet, or agency data must not be entered.
+- Every mobility API write requires a signed-in Clerk session and same-origin request. The public interface is read-only until sign-in; this is still a demonstration and not an operational data service.
+- The map depends on public OpenStreetMap tile availability; all straight-line preview paths are illustrative, not navigable road routes.
 
 ## Production-readiness follow-up
 
@@ -87,4 +90,14 @@ API checks wrote demonstration-only records to the development database: one `AU
 
 ### Verification limits
 
-- A persistent browser automation suite is not configured in this project. The local Chromium checks were targeted, not an exhaustive cross-browser run; not every legacy control or error-state path was driven in-browser.
+- The browser regression suite covers targeted paths, not an exhaustive cross-browser or accessibility audit. Mutating checks require an authenticated local test state; the no-session screenshot browser cannot submit signed-in changes.
+
+## Current engineering update
+
+- `pnpm run typecheck` — passed across the workspace after the API contract and application changes.
+- `PORT=5000 BASE_PATH=/mobility-platform pnpm -w run build` — passed for the API, web app, and component-preview packages.
+- API calculation tests — 10 passed, covering segment emissions math, signal timing bounds and interval ordering, incident response categories, speed-warning threshold/cooldown, road-impact classification, and fleet restriction selection.
+- API access-control tests — 6 passed, including authenticated-write boundaries and audit-data minimization.
+- Visual snapshots were inspected for the full dashboard, the new Cost Efficiency page, and the road-conditions module at 402 × 874. The dashboard showed shared records and the new operational-readiness boundary; public pages retained the existing editorial style.
+- The mutation browser suite did not complete because this environment has no signed-in Clerk test session. The anonymous preview correctly disables writes. The runner now accepts a private local Playwright state file through `WFEO_TEST_STORAGE_STATE`; that file must not be committed or be a production session.
+- No real camera, phone-sensor, dispatch, signal-controller, official road-restriction, or local fares/emissions integration was tested or enabled.

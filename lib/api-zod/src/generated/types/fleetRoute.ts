@@ -11,6 +11,7 @@ import type { FleetRouteFuelSource } from './fleetRouteFuelSource';
 import type { FleetRouteRoadSuitability } from './fleetRouteRoadSuitability';
 import type { FleetRouteRoadSuitabilitySource } from './fleetRouteRoadSuitabilitySource';
 import type { FleetRouteSource } from './fleetRouteSource';
+import type { FleetSafetyAssessment } from './fleetSafetyAssessment';
 import type { RouteContextNotice } from './routeContextNotice';
 
 export interface FleetRoute {
@@ -29,4 +30,5 @@ export interface FleetRoute {
   fuelSource: FleetRouteFuelSource;
   roadSuitabilitySource: FleetRouteRoadSuitabilitySource;
   nearbyContext: RouteContextNotice[];
+  safetyAssessment?: FleetSafetyAssessment;
 }

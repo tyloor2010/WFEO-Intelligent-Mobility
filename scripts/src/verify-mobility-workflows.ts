@@ -86,7 +86,13 @@ const browser = await chromium.launch({
 
 const pageErrors: string[] = [];
 try {
-  const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({
+    acceptDownloads: true,
+    viewport: { width: 1280, height: 900 },
+    ...(process.env.WFEO_TEST_STORAGE_STATE
+      ? { storageState: process.env.WFEO_TEST_STORAGE_STATE }
+      : {}),
+  });
   await context.addInitScript("window.print = () => sessionStorage.setItem('__wfeoPrintCalled', 'yes')");
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -97,11 +103,24 @@ try {
   const origin = `${tag} journey origin`;
   const destination = `${tag} journey destination`;
   await openPage(page, "/prototype/journey-planner");
+  assert.equal(
+    await page.getByTestId("button-plan-journey").isDisabled(),
+    false,
+    "A signed-in Clerk test session is required for mutating browser checks. Set WFEO_TEST_STORAGE_STATE to a local Playwright storage-state file.",
+  );
   await page.getByTestId("input-journey-origin").fill(origin);
   await page.getByTestId("input-journey-destination").fill(destination);
+  await page.locator("details").filter({ hasText: "Emissions method" }).locator("summary").click();
+  await page.locator("#factor-car").fill("0.3");
+  await page.locator("#occupancy-car").fill("2");
   await page.getByTestId("button-plan-journey").click();
   await page.locator(".option-card").nth(1).waitFor({ state: "visible", timeout: 20_000 });
   check((await page.locator(".option-card").count()) >= 2, "Journey planning should show multiple options.");
+  await waitForText(page, "Lowest estimated carbon");
+  await waitForText(page, "Fastest journey");
+  await waitForText(page, "Lowest estimated cost");
+  await page.locator(".option-card .coordinate-details summary").first().click();
+  await waitForText(page, "0.3 kg/km ÷ 2 passengers");
   const journeyChoice = page.locator('[data-testid^="button-select-journey-route-"]').first();
   await journeyChoice.waitFor({ state: "visible" });
   await journeyChoice.click();
@@ -116,14 +135,18 @@ try {
   await page.getByTestId("button-simulate-traffic").click();
   await waitForText(page, "Simulated traffic observation added");
   await waitForText(page, intersection);
+  await waitForText(page, "All-red:");
+  await waitForText(page, "Sequential sample phase schedule");
 
   // Incident creation and review register.
   const incidentLocation = `${tag} incident location`;
   await openPage(page, "/prototype/incidents");
+  await page.locator("#incident-type").selectOption("medical-emergency");
+  await waitForText(page, "Ambulance");
   await page.locator("#incident-location").fill(incidentLocation);
   await page.locator("#incident-description").fill(`${tag} simulated incident description`);
   await page.getByTestId("button-create-incident").click();
-  await waitForText(page, "Simulated incident record created");
+  await waitForText(page, "Simulated incident created");
   await waitForText(page, incidentLocation);
 
   // Driver session start, simulated event, and session end.
@@ -133,9 +156,12 @@ try {
   await page.locator("#driver-session-label").fill(sessionLabel);
   await page.getByTestId("button-start-driver-session").click();
   await waitForText(page, sessionLabel);
+  await page.locator("#driver-event").selectOption("overspeed");
   await page.locator("#driver-location").fill(driverLocation);
+  await page.locator("#driver-speed").fill("90");
   await page.getByTestId("button-create-driver-event").click();
   await waitForText(page, "Simulated driver-safety event recorded");
+  await waitForText(page, "Simulated overspeed warning");
   await waitForText(page, driverLocation);
   await page.getByTestId("button-end-driver-session").click();
   await waitForText(page, "Demonstration driving session ended");
@@ -152,6 +178,16 @@ try {
   await page.getByTestId("select-road-status-filter").selectOption("reported");
   await page.getByTestId("select-road-type-filter").selectOption("pothole");
   check(await page.getByText(roadLocation, { exact: false }).count() > 0, "Road report filters should retain the matching new pothole report.");
+  const sensorRoadLocation = `${tag} possible sensor impact`;
+  await page.locator("#road-location").fill(sensorRoadLocation);
+  await page.getByTestId("button-simulate-road-impact").click();
+  await waitForText(page, "Possible road-impact report created");
+  await waitForText(page, "unverified");
+  await openPage(page, "/prototype/traffic");
+  await openPage(page, "/prototype/road-conditions");
+  await page.locator("#road-location").fill(sensorRoadLocation);
+  await page.getByTestId("button-simulate-road-impact").click();
+  await waitForText(page, "matching unverified report");
 
   // Fleet profile, route comparison, and selecting an alternative.
   const vehicleName = `${tag} delivery van`;
@@ -172,6 +208,21 @@ try {
   await fleetChoice.click();
   await waitForText(page, "Fleet route selection saved");
   await waitForText(page, `${tag} fleet depot`);
+  const tankerName = `${tag} tanker profile`;
+  await page.locator("#vehicle-name").fill(tankerName);
+  await page.locator("#vehicle-type").selectOption("fuel-truck");
+  await page.locator("#vehicle-cargo").fill("18000");
+  await page.locator("#vehicle-fuel").fill("28");
+  await page.getByTestId("button-add-vehicle").click();
+  await waitForText(page, "Vehicle profile added");
+  await page.locator("#fleet-vehicle").selectOption({ label: `${tankerName} · fuel truck · 18000 kg cargo` });
+  await page.locator("#fleet-origin").fill(`${tag} tanker depot`);
+  await page.locator("#fleet-destination").fill(`${tag} tanker destination`);
+  await page.getByTestId("button-optimize-fleet").click();
+  await page.locator(".option-card").nth(1).waitFor({ state: "visible", timeout: 20_000 });
+  check(await page.getByTestId("button-select-fleet-route-direct").isDisabled(), "A fuel truck must not be allowed to select a scenario route that fails the sample restrictions.");
+  await page.locator(".option-card").filter({ hasText: "Direct urban corridor" }).locator("details summary").click();
+  await waitForText(page, "Synthetic scenario profile");
 
   // Dashboard filters, refresh, export, print, theme, and map layers.
   await openPage(page, "/dashboard");

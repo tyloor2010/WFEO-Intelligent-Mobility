@@ -10,6 +10,29 @@ export type StoredFleetRoute = {
   restrictions: string[];
   score: number;
   explanation: string;
+  source?: string;
+  distanceSource?: string;
+  durationSource?: string;
+  fuelSource?: string;
+  roadSuitabilitySource?: string;
+  nearbyContext?: {
+    id: number;
+    kind: "traffic" | "road-report";
+    label: string;
+    detail: string;
+    source: "simulated" | "user-report";
+    distanceMeters: number;
+    influencesScore: boolean;
+  }[];
+  safetyAssessment?: {
+    status: "scenario-compatible" | "rejected" | "unverified";
+    source: "simulated" | "unavailable";
+    roadWidthMeters: number | null;
+    roadCondition: "good" | "fair" | "poor" | "unknown";
+    residentialExposure: "low" | "moderate" | "high" | "unknown";
+    hazardousCargoPermitted: boolean | null;
+    explanation: string;
+  };
 };
 
 export const fleetOperationsTable = pgTable("fleet_operations", {

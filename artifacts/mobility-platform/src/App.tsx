@@ -262,6 +262,8 @@ function Router() {
         <Route path="/engineering">{() => <PublicPage path="/engineering" />}</Route>
         <Route path="/architecture">{() => <PublicPage path="/architecture" />}</Route>
         <Route path="/sustainability">{() => <PublicPage path="/sustainability" />}</Route>
+        <Route path="/cost-efficiency">{() => <PublicPage path="/cost-efficiency" />}</Route>
+        <Route path="/scalability">{() => <PublicPage path="/scalability" />}</Route>
         <Route path="/technology">{() => <PublicPage path="/technology" />}</Route>
         <Route path="/future">{() => <PublicPage path="/future" />}</Route>
         <Route path="/contact">{() => <PublicPage path="/contact" />}</Route>

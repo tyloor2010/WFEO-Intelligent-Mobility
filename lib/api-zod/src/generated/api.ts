@@ -83,7 +83,16 @@ export const ListJourneysResponseItem = zod.object({
   "source": zod.enum(['simulated', 'user-report']),
   "distanceMeters": zod.number(),
   "influencesScore": zod.boolean()
-}))
+})),
+  "segments": zod.array(zod.object({
+  "mode": zod.string(),
+  "distanceKm": zod.number(),
+  "durationMinutes": zod.int(),
+  "costEstimate": zod.number().describe('Unitless demonstration estimate, not a local fare or currency.'),
+  "emissionsFactorKgPerVehicleKm": zod.number(),
+  "occupancy": zod.number(),
+  "emissionsKg": zod.number()
+})).optional().describe('Optional per-segment calculation breakdown; older saved records may omit it.')
 })),
   "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
@@ -105,13 +114,50 @@ export const planJourneyBodyDestinationMin = 2;
 export const planJourneyBodyDestinationMax = 120;
 
 export const planJourneyBodyAccessibilityRequiredDefault = false;
+export const planJourneyBodyEmissionFactorsKgPerKmWalkMin = 0;
+export const planJourneyBodyEmissionFactorsKgPerKmWalkMax = 10;
+
+export const planJourneyBodyEmissionFactorsKgPerKmTransitMin = 0;
+export const planJourneyBodyEmissionFactorsKgPerKmTransitMax = 10;
+
+export const planJourneyBodyEmissionFactorsKgPerKmCarMin = 0;
+export const planJourneyBodyEmissionFactorsKgPerKmCarMax = 10;
+
+export const planJourneyBodyEmissionFactorsKgPerKmBicycleMin = 0;
+export const planJourneyBodyEmissionFactorsKgPerKmBicycleMax = 10;
+
+export const planJourneyBodyOccupancyByModeWalkExclusiveMin = 0;
+export const planJourneyBodyOccupancyByModeWalkMax = 500;
+
+export const planJourneyBodyOccupancyByModeTransitExclusiveMin = 0;
+export const planJourneyBodyOccupancyByModeTransitMax = 500;
+
+export const planJourneyBodyOccupancyByModeCarExclusiveMin = 0;
+export const planJourneyBodyOccupancyByModeCarMax = 500;
+
+export const planJourneyBodyOccupancyByModeBicycleExclusiveMin = 0;
+export const planJourneyBodyOccupancyByModeBicycleMax = 500;
+
+
 
 export const PlanJourneyBody = zod.object({
   "origin": zod.string().min(planJourneyBodyOriginMin).max(planJourneyBodyOriginMax),
   "destination": zod.string().min(planJourneyBodyDestinationMin).max(planJourneyBodyDestinationMax),
   "preference": zod.enum(['balanced', 'fastest', 'lowest-cost', 'lowest-carbon']),
-  "modes": zod.array(zod.enum(['walk', 'transit', 'car', 'bicycle'])).optional(),
-  "accessibilityRequired": zod.boolean().default(planJourneyBodyAccessibilityRequiredDefault)
+  "modes": zod.array(zod.enum(['walk', 'transit', 'car', 'bicycle', 'transit-walk'])).optional(),
+  "accessibilityRequired": zod.boolean().default(planJourneyBodyAccessibilityRequiredDefault),
+  "emissionFactorsKgPerKm": zod.object({
+  "walk": zod.number().min(planJourneyBodyEmissionFactorsKgPerKmWalkMin).max(planJourneyBodyEmissionFactorsKgPerKmWalkMax).optional(),
+  "transit": zod.number().min(planJourneyBodyEmissionFactorsKgPerKmTransitMin).max(planJourneyBodyEmissionFactorsKgPerKmTransitMax).optional(),
+  "car": zod.number().min(planJourneyBodyEmissionFactorsKgPerKmCarMin).max(planJourneyBodyEmissionFactorsKgPerKmCarMax).optional(),
+  "bicycle": zod.number().min(planJourneyBodyEmissionFactorsKgPerKmBicycleMin).max(planJourneyBodyEmissionFactorsKgPerKmBicycleMax).optional()
+}).optional().describe('Editable demonstration assumptions, not locally verified emission factors.'),
+  "occupancyByMode": zod.object({
+  "walk": zod.number().gt(planJourneyBodyOccupancyByModeWalkExclusiveMin).max(planJourneyBodyOccupancyByModeWalkMax).optional(),
+  "transit": zod.number().gt(planJourneyBodyOccupancyByModeTransitExclusiveMin).max(planJourneyBodyOccupancyByModeTransitMax).optional(),
+  "car": zod.number().gt(planJourneyBodyOccupancyByModeCarExclusiveMin).max(planJourneyBodyOccupancyByModeCarMax).optional(),
+  "bicycle": zod.number().gt(planJourneyBodyOccupancyByModeBicycleExclusiveMin).max(planJourneyBodyOccupancyByModeBicycleMax).optional()
+}).optional().describe('Assumed passengers used to convert vehicle-km factors to per-passenger estimates.')
 })
 
 export const PlanJourneyResponse = zod.object({
@@ -143,7 +189,16 @@ export const PlanJourneyResponse = zod.object({
   "source": zod.enum(['simulated', 'user-report']),
   "distanceMeters": zod.number(),
   "influencesScore": zod.boolean()
-}))
+})),
+  "segments": zod.array(zod.object({
+  "mode": zod.string(),
+  "distanceKm": zod.number(),
+  "durationMinutes": zod.int(),
+  "costEstimate": zod.number().describe('Unitless demonstration estimate, not a local fare or currency.'),
+  "emissionsFactorKgPerVehicleKm": zod.number(),
+  "occupancy": zod.number(),
+  "emissionsKg": zod.number()
+})).optional().describe('Optional per-segment calculation breakdown; older saved records may omit it.')
 })),
   "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
@@ -197,7 +252,16 @@ export const UpdateJourneyResponse = zod.object({
   "source": zod.enum(['simulated', 'user-report']),
   "distanceMeters": zod.number(),
   "influencesScore": zod.boolean()
-}))
+})),
+  "segments": zod.array(zod.object({
+  "mode": zod.string(),
+  "distanceKm": zod.number(),
+  "durationMinutes": zod.int(),
+  "costEstimate": zod.number().describe('Unitless demonstration estimate, not a local fare or currency.'),
+  "emissionsFactorKgPerVehicleKm": zod.number(),
+  "occupancy": zod.number(),
+  "emissionsKg": zod.number()
+})).optional().describe('Optional per-segment calculation breakdown; older saved records may omit it.')
 })),
   "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
@@ -232,6 +296,27 @@ export const GetTrafficSnapshotResponse = zod.object({
   "vehiclesPerMinute": zod.int(),
   "suggestedGreenSeconds": zod.int(),
   "recommendation": zod.string(),
+  "queueEstimateVehicles": zod.number().optional(),
+  "signalSafetyPlan": zod.object({
+  "status": zod.enum(['valid-recommendation', 'rejected']),
+  "currentGreenSeconds": zod.int(),
+  "recommendedGreenSeconds": zod.int(),
+  "minimumGreenSeconds": zod.int(),
+  "maximumGreenSeconds": zod.int(),
+  "yellowSeconds": zod.int(),
+  "allRedSeconds": zod.int(),
+  "pedestrianWalkSeconds": zod.int(),
+  "pedestrianClearanceSeconds": zod.int(),
+  "conflictCheckPassed": zod.boolean(),
+  "humanApprovalRequired": zod.boolean(),
+  "source": zod.enum(['demonstration-configuration']),
+  "phaseSchedule": zod.array(zod.object({
+  "phase": zod.enum(['vehicle-green', 'yellow-transition', 'all-red-clearance', 'pedestrian-walk', 'pedestrian-clearance']),
+  "startSecond": zod.int(),
+  "durationSeconds": zod.int(),
+  "endSecond": zod.int()
+})).describe('Sequential demonstration intervals checked for temporal overlap; this is not a real intersection conflict plan.')
+}).optional(),
   "createdAt": zod.coerce.date(),
   "source": zod.enum(['simulated'])
 })),
@@ -276,6 +361,27 @@ export const SimulateTrafficObservationResponse = zod.object({
   "vehiclesPerMinute": zod.int(),
   "suggestedGreenSeconds": zod.int(),
   "recommendation": zod.string(),
+  "queueEstimateVehicles": zod.number().optional(),
+  "signalSafetyPlan": zod.object({
+  "status": zod.enum(['valid-recommendation', 'rejected']),
+  "currentGreenSeconds": zod.int(),
+  "recommendedGreenSeconds": zod.int(),
+  "minimumGreenSeconds": zod.int(),
+  "maximumGreenSeconds": zod.int(),
+  "yellowSeconds": zod.int(),
+  "allRedSeconds": zod.int(),
+  "pedestrianWalkSeconds": zod.int(),
+  "pedestrianClearanceSeconds": zod.int(),
+  "conflictCheckPassed": zod.boolean(),
+  "humanApprovalRequired": zod.boolean(),
+  "source": zod.enum(['demonstration-configuration']),
+  "phaseSchedule": zod.array(zod.object({
+  "phase": zod.enum(['vehicle-green', 'yellow-transition', 'all-red-clearance', 'pedestrian-walk', 'pedestrian-clearance']),
+  "startSecond": zod.int(),
+  "durationSeconds": zod.int(),
+  "endSecond": zod.int()
+})).describe('Sequential demonstration intervals checked for temporal overlap; this is not a real intersection conflict plan.')
+}).optional(),
   "createdAt": zod.coerce.date(),
   "source": zod.enum(['simulated'])
 })
@@ -320,7 +426,7 @@ export const createIncidentBodyDescriptionMax = 500;
 
 
 export const CreateIncidentBody = zod.object({
-  "eventType": zod.enum(['collision-risk', 'wrong-way', 'stopped-vehicle', 'road-hazard', 'traffic-disturbance']),
+  "eventType": zod.enum(['collision-risk', 'wrong-way', 'stopped-vehicle', 'road-hazard', 'traffic-disturbance', 'medical-emergency', 'fire']),
   "location": zod.string().min(createIncidentBodyLocationMin).max(createIncidentBodyLocationMax),
   "latitude": zod.number().min(createIncidentBodyLatitudeMin).max(createIncidentBodyLatitudeMax),
   "longitude": zod.number().min(createIncidentBodyLongitudeMin).max(createIncidentBodyLongitudeMax),
@@ -687,7 +793,16 @@ export const ListFleetOperationsResponseItem = zod.object({
   "source": zod.enum(['simulated', 'user-report']),
   "distanceMeters": zod.number(),
   "influencesScore": zod.boolean()
-}))
+})),
+  "safetyAssessment": zod.object({
+  "status": zod.enum(['scenario-compatible', 'rejected', 'unverified']),
+  "source": zod.enum(['simulated', 'unavailable']),
+  "roadWidthMeters": zod.number().nullable(),
+  "roadCondition": zod.enum(['good', 'fair', 'poor', 'unknown']),
+  "residentialExposure": zod.enum(['low', 'moderate', 'high', 'unknown']),
+  "hazardousCargoPermitted": zod.boolean().nullable(),
+  "explanation": zod.string()
+}).optional()
 })),
   "recommendedRouteId": zod.string(),
   "selectedRouteId": zod.string(),
@@ -743,7 +858,16 @@ export const UpdateFleetOperationResponse = zod.object({
   "source": zod.enum(['simulated', 'user-report']),
   "distanceMeters": zod.number(),
   "influencesScore": zod.boolean()
-}))
+})),
+  "safetyAssessment": zod.object({
+  "status": zod.enum(['scenario-compatible', 'rejected', 'unverified']),
+  "source": zod.enum(['simulated', 'unavailable']),
+  "roadWidthMeters": zod.number().nullable(),
+  "roadCondition": zod.enum(['good', 'fair', 'poor', 'unknown']),
+  "residentialExposure": zod.enum(['low', 'moderate', 'high', 'unknown']),
+  "hazardousCargoPermitted": zod.boolean().nullable(),
+  "explanation": zod.string()
+}).optional()
 })),
   "recommendedRouteId": zod.string(),
   "selectedRouteId": zod.string(),
@@ -801,7 +925,16 @@ export const OptimizeFleetRouteResponse = zod.object({
   "source": zod.enum(['simulated', 'user-report']),
   "distanceMeters": zod.number(),
   "influencesScore": zod.boolean()
-}))
+})),
+  "safetyAssessment": zod.object({
+  "status": zod.enum(['scenario-compatible', 'rejected', 'unverified']),
+  "source": zod.enum(['simulated', 'unavailable']),
+  "roadWidthMeters": zod.number().nullable(),
+  "roadCondition": zod.enum(['good', 'fair', 'poor', 'unknown']),
+  "residentialExposure": zod.enum(['low', 'moderate', 'high', 'unknown']),
+  "hazardousCargoPermitted": zod.boolean().nullable(),
+  "explanation": zod.string()
+}).optional()
 })),
   "recommendedRouteId": zod.string(),
   "selectedRouteId": zod.string(),
