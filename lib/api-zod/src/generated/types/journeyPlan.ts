@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { JourneyOption } from './journeyOption';
+import type { JourneyPlanProviderStatus } from './journeyPlanProviderStatus';
 import type { JourneyPlanSource } from './journeyPlanSource';
 
 export interface JourneyPlan {
@@ -18,4 +19,6 @@ export interface JourneyPlan {
   assumptions: string;
   createdAt: Date;
   source: JourneyPlanSource;
+  providerStatus: JourneyPlanProviderStatus;
+  providerNotice: string;
 }

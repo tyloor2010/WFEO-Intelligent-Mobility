@@ -10,5 +10,7 @@ export type FleetOptimizationSource = typeof FleetOptimizationSource[keyof typeo
 
 
 export const FleetOptimizationSource = {
+  'google-maps': 'google-maps',
+  mixed: 'mixed',
   simulated: 'simulated',
 } as const;

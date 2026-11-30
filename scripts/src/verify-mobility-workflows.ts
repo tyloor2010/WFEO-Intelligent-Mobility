@@ -1,0 +1,262 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { chromium, type Page, type Route } from "playwright-core";
+
+const webBase = new URL(process.env.WFEO_TEST_WEB_URL ?? "http://localhost:22817");
+const apiBase = new URL(process.env.WFEO_TEST_API_URL ?? "http://localhost:8080/api");
+const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
+
+function assertLocalHttpUrl(url: URL, label: string): void {
+  assert.equal(url.protocol, "http:", `${label} must use local HTTP.`);
+  assert.ok(localHosts.has(url.hostname), `${label} must target a loopback host, not production or a remote server.`);
+  assert.equal(url.username, "", `${label} must not contain credentials.`);
+  assert.equal(url.password, "", `${label} must not contain credentials.`);
+}
+
+assert.notEqual(process.env.NODE_ENV, "production", "Browser tests must not run with NODE_ENV=production.");
+assertLocalHttpUrl(webBase, "WFEO_TEST_WEB_URL");
+assertLocalHttpUrl(apiBase, "WFEO_TEST_API_URL");
+assert.equal(apiBase.pathname.replace(/\/$/, ""), "/api", "WFEO_TEST_API_URL must end in /api.");
+
+const apiOrigin = apiBase.origin;
+const apiPrefix = apiBase.pathname.replace(/\/$/, "");
+const runId = new Date().toISOString().replace(/[-:.TZ]/g, "");
+const tag = `E2E-${runId}`;
+let assertions = 0;
+
+function check(condition: unknown, message: string): asserts condition {
+  assert.ok(condition, message);
+  assertions += 1;
+}
+
+async function waitForText(page: Page, text: string): Promise<void> {
+  await page.getByText(text, { exact: false }).first().waitFor({ state: "visible", timeout: 20_000 });
+  assertions += 1;
+}
+
+async function proxyApiRequest(route: Route): Promise<void> {
+  const incoming = new URL(route.request().url());
+  const apiPath = incoming.pathname.slice("/api".length);
+  const target = `${apiOrigin}${apiPrefix}${apiPath}${incoming.search}`;
+  const request = route.request();
+  const response = await fetch(target, {
+    method: request.method(),
+    headers: {
+      "content-type": request.headers()["content-type"] ?? "application/json",
+      accept: request.headers().accept ?? "application/json",
+    },
+    body: ["GET", "HEAD"].includes(request.method()) ? undefined : request.postData() ?? undefined,
+  });
+  await route.fulfill({
+    status: response.status,
+    headers: { "content-type": response.headers.get("content-type") ?? "application/json" },
+    body: await response.text(),
+  });
+}
+
+async function openPage(page: Page, path: string): Promise<void> {
+  await page.goto(new URL(path, webBase).toString(), { waitUntil: "domcontentloaded" });
+}
+
+async function checkPhoneLayout(page: Page, path: string): Promise<void> {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, path);
+  await page.locator("main").waitFor({ state: "visible" });
+  const dimensions = await page.evaluate("({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth })") as {
+    viewport: number;
+    content: number;
+  };
+  check(dimensions.content <= dimensions.viewport + 2, `${path} overflows horizontally at 390px (${dimensions.content}px content, ${dimensions.viewport}px viewport).`);
+  const menu = page.getByTestId("button-work-menu");
+  if (await menu.isVisible()) {
+    await menu.click();
+    check(await menu.getAttribute("aria-expanded") === "true", `${path} mobile module menu should open.`);
+  }
+}
+
+const health = await fetch(`${apiBase.toString().replace(/\/$/, "")}/healthz`);
+assert.equal(health.status, 200, "The local development API must be running before browser tests start.");
+assert.equal((await fetch(webBase)).status, 200, "The local development web app must be running before browser tests start.");
+
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? "/repl/tools/bin/chromium",
+  headless: true,
+  args: ["--no-sandbox", "--disable-dev-shm-usage"],
+});
+
+const pageErrors: string[] = [];
+try {
+  const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
+  await context.addInitScript("window.print = () => sessionStorage.setItem('__wfeoPrintCalled', 'yes')");
+  const page = await context.newPage();
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.route("**/api/**", proxyApiRequest);
+  await page.route("https://*.tile.openstreetmap.org/**", (route) => route.abort());
+
+  // Journey planning and route selection.
+  const origin = `${tag} journey origin`;
+  const destination = `${tag} journey destination`;
+  await openPage(page, "/prototype/journey-planner");
+  await page.getByTestId("input-journey-origin").fill(origin);
+  await page.getByTestId("input-journey-destination").fill(destination);
+  await page.getByTestId("button-plan-journey").click();
+  await page.locator(".option-card").nth(1).waitFor({ state: "visible", timeout: 20_000 });
+  check((await page.locator(".option-card").count()) >= 2, "Journey planning should show multiple options.");
+  const journeyChoice = page.locator('[data-testid^="button-select-journey-route-"]').first();
+  await journeyChoice.waitFor({ state: "visible" });
+  await journeyChoice.click();
+  await waitForText(page, "Journey route selection saved");
+  await waitForText(page, origin);
+
+  // Traffic observation workflow.
+  const intersection = `${tag} traffic intersection`;
+  await openPage(page, "/prototype/traffic");
+  await page.getByTestId("input-traffic-location").fill(intersection);
+  await page.locator("#traffic-density").selectOption("high");
+  await page.getByTestId("button-simulate-traffic").click();
+  await waitForText(page, "Simulated traffic observation added");
+  await waitForText(page, intersection);
+
+  // Incident creation and review register.
+  const incidentLocation = `${tag} incident location`;
+  await openPage(page, "/prototype/incidents");
+  await page.locator("#incident-location").fill(incidentLocation);
+  await page.locator("#incident-description").fill(`${tag} simulated incident description`);
+  await page.getByTestId("button-create-incident").click();
+  await waitForText(page, "Simulated incident record created");
+  await waitForText(page, incidentLocation);
+
+  // Driver session start, simulated event, and session end.
+  const sessionLabel = `${tag} driving session`;
+  const driverLocation = `${tag} driver event`;
+  await openPage(page, "/prototype/driver-safety");
+  await page.locator("#driver-session-label").fill(sessionLabel);
+  await page.getByTestId("button-start-driver-session").click();
+  await waitForText(page, sessionLabel);
+  await page.locator("#driver-location").fill(driverLocation);
+  await page.getByTestId("button-create-driver-event").click();
+  await waitForText(page, "Simulated driver-safety event recorded");
+  await waitForText(page, driverLocation);
+  await page.getByTestId("button-end-driver-session").click();
+  await waitForText(page, "Demonstration driving session ended");
+
+  // Road report and its search/status/type filters.
+  const roadLocation = `${tag} road report`;
+  await openPage(page, "/prototype/road-conditions");
+  await page.locator("#road-location").fill(roadLocation);
+  await page.getByTestId("button-create-road-report").click();
+  await waitForText(page, "Road report submitted");
+  await waitForText(page, roadLocation);
+  await page.getByTestId("input-road-search").fill(roadLocation);
+  await waitForText(page, roadLocation);
+  await page.getByTestId("select-road-status-filter").selectOption("reported");
+  await page.getByTestId("select-road-type-filter").selectOption("pothole");
+  check(await page.getByText(roadLocation, { exact: false }).count() > 0, "Road report filters should retain the matching new pothole report.");
+
+  // Fleet profile, route comparison, and selecting an alternative.
+  const vehicleName = `${tag} delivery van`;
+  await openPage(page, "/prototype/fleet");
+  await page.locator("#vehicle-name").fill(vehicleName);
+  await page.locator("#vehicle-cargo").fill("125");
+  await page.locator("#vehicle-fuel").fill("9.5");
+  await page.getByTestId("button-add-vehicle").click();
+  await waitForText(page, "Vehicle profile added");
+  await page.locator("#fleet-vehicle").selectOption({ label: `${vehicleName} · delivery van · 125 kg cargo` });
+  await page.locator("#fleet-origin").fill(`${tag} fleet depot`);
+  await page.locator("#fleet-destination").fill(`${tag} fleet destination`);
+  await page.getByTestId("button-optimize-fleet").click();
+  await page.locator(".option-card").nth(1).waitFor({ state: "visible", timeout: 20_000 });
+  check((await page.locator(".option-card").count()) >= 2, "Fleet optimization should show multiple route options.");
+  const fleetChoice = page.locator('[data-testid^="button-select-fleet-route-"]').first();
+  await fleetChoice.waitFor({ state: "visible" });
+  await fleetChoice.click();
+  await waitForText(page, "Fleet route selection saved");
+  await waitForText(page, `${tag} fleet depot`);
+
+  // Dashboard filters, refresh, export, print, theme, and map layers.
+  await openPage(page, "/dashboard");
+  await page.getByTestId("button-refresh-dashboard").waitFor({ state: "visible" });
+  await page.locator(".metric-value").first().waitFor({ state: "visible", timeout: 20_000 });
+  await page.getByTestId("input-dashboard-search").fill(intersection);
+  await waitForText(page, intersection);
+  await page.getByTestId("select-dashboard-source").selectOption("simulated");
+  await waitForText(page, intersection);
+  const filteredTrafficRow = page.getByRole("row").filter({ hasText: intersection });
+  check((await filteredTrafficRow.getByRole("cell").nth(4).innerText()).toLowerCase() === "simulated", "Dashboard source filtering should retain the matching simulated record.");
+  await page.getByTestId("input-dashboard-search").fill("no matching E2E record");
+  await waitForText(page, "No records match these filters");
+  await page.getByTestId("input-dashboard-search").fill(intersection);
+  await page.getByTestId("button-refresh-dashboard").waitFor({ state: "visible" });
+  if (await page.getByTestId("button-refresh-dashboard").isDisabled()) {
+    await page.locator(".metric-value").first().waitFor({ state: "visible" });
+    await page.waitForFunction("Boolean(document.querySelector('[data-testid=\"button-refresh-dashboard\"]') && !document.querySelector('[data-testid=\"button-refresh-dashboard\"]').disabled)");
+  }
+  await page.getByTestId("button-refresh-dashboard").click();
+  await page.waitForFunction("Boolean(document.querySelector('[data-testid=\"button-refresh-dashboard\"]') && !document.querySelector('[data-testid=\"button-refresh-dashboard\"]').disabled)", { timeout: 20_000 });
+
+  for (const exportControl of [
+    { testId: "button-export-platform-traffic-trend.csv", filename: "platform-traffic-trend.csv" },
+    { testId: "button-export-traffic-snapshot-trend.csv", filename: "traffic-snapshot-trend.csv" },
+    { testId: "button-export-records-by-domain.csv", filename: "records-by-domain.csv" },
+  ]) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByTestId(exportControl.testId).click();
+    const download = await downloadPromise;
+    check(download.suggestedFilename() === exportControl.filename, `${exportControl.filename} should download from its dashboard chart.`);
+    const downloadPath = await download.path();
+    assert.ok(downloadPath, "CSV download should be available for verification.");
+    check((await readFile(downloadPath, "utf8")).startsWith('"label","value"'), `${exportControl.filename} should contain CSV headers.`);
+  }
+
+  const darkToggle = page.getByTestId("button-dashboard-dark");
+  await darkToggle.click();
+  check(await page.locator(".dashboard-shell").evaluate((element) => element.classList.contains("is-dark")), "Dashboard dark theme should turn on.");
+  await darkToggle.click();
+  check(!(await page.locator(".dashboard-shell").evaluate((element) => element.classList.contains("is-dark"))), "Dashboard theme should return to light mode.");
+  const trafficLayer = page.getByTestId("button-map-layer-traffic");
+  const incidentLayer = page.getByTestId("button-map-layer-incident");
+  const roadLayer = page.getByTestId("button-map-layer-road");
+  for (const layer of [trafficLayer, incidentLayer, roadLayer]) {
+    const before = await layer.getAttribute("aria-pressed");
+    await layer.click();
+    check(await layer.getAttribute("aria-pressed") !== before, "Each dashboard map layer should toggle its pressed state.");
+  }
+  await page.getByTestId("button-print-dashboard").click();
+  check(await page.evaluate(() => sessionStorage.getItem("__wfeoPrintCalled")) === "yes", "Dashboard print control should invoke the browser print action.");
+
+  // Phone-size checks on dashboard and a module page, including the mobile module menu.
+  await checkPhoneLayout(page, "/dashboard");
+  await checkPhoneLayout(page, "/prototype/traffic");
+
+  // Useful empty and error feedback without writing additional records.
+  const emptyPage = await context.newPage();
+  await emptyPage.route("**/api/**", proxyApiRequest);
+  await emptyPage.route("**/api/platform/activity**", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: "[]",
+  }));
+  await openPage(emptyPage, "/dashboard");
+  await waitForText(emptyPage, "No activity records available");
+  await emptyPage.close();
+
+  const errorPage = await context.newPage();
+  await errorPage.route("**/api/**", proxyApiRequest);
+  await errorPage.route("**/api/road-reports**", (route) => route.fulfill({
+    status: 503,
+    contentType: "application/json",
+    body: JSON.stringify({ error: "Test-only unavailable response" }),
+  }));
+  await openPage(errorPage, "/prototype/road-conditions");
+  await waitForText(errorPage, "Road report map unavailable");
+  check(await errorPage.getByRole("alert").count() > 0, "Road report failure should be announced as an alert.");
+  await errorPage.close();
+
+  check(pageErrors.length === 0, `Browser runtime errors occurred: ${pageErrors.join("; ")}`);
+  await context.close();
+} finally {
+  await browser.close();
+}
+
+console.log(`Mobility browser regression suite passed: ${assertions} assertions across six modules, dashboard controls, phone layouts, and empty/error states.`);
+console.log("The suite writes uniquely labeled demonstration records only to the local development API. It never deletes records.");

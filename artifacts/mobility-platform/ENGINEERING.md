@@ -36,7 +36,19 @@ Route-preview lines are illustrative straight lines between editable sample coor
 
 The map uses public OpenStreetMap tiles and includes attribution. Camera feeds, computer-vision inference, traffic sensors, dispatch, transit providers, phone sensors, and live signal-control integrations are not connected. All sample and simulated records are labeled in the interface and API responses. Do not enter real driver or incident data into the demonstration.
 
-The API does not require sign-in; demonstration write workflows are available to visitors. Treat any public deployment as an interactive demo only. Before using real or operational data, add appropriate access control, abuse protection, retention rules, and monitoring.
+## Access control and operational boundary
+
+- Landing pages, dashboard reads, and demonstration records remain publicly viewable. The public demonstration is read-only until a visitor signs in with the app's Clerk account.
+- Every mobility API write requires a signed-in Clerk session and a same-origin browser request. An in-process limit of 30 writes per account per minute applies, and JSON request bodies are capped at 64 KB. Before running multiple API instances, replace the in-process limiter with a shared store.
+- Existing write routes only create or update demonstration scenarios. Their source values and response labels remain simulated or user-submitted examples; there is no API route for real operational incidents, drivers, sessions, or fleet records.
+- Any future operational write route must also use `requireOperationsRole`. Operator access is denied by default and is granted only to exact Clerk user IDs in the server-only `MOBILITY_OPERATIONS_USER_IDS` setting. Do not accept a client-provided role, mode, or source as proof of authorization.
+- Authenticated write attempts produce structured audit log events containing the signed-in actor ID, action, record type and available record ID, changed field names, result status, and request correlation. Payload values and incident descriptions are not copied to the audit event. Audit log retention follows the workspace's log-retention settings.
+
+## Data retention and privacy boundary
+
+The shared database is a demonstration store, not a tenant-isolated operational system. Demonstration records remain until manually removed; this service does not currently apply an automatic expiry period. Audit metadata follows workspace log retention. No real driver, incident, or identifiable fleet data may be entered. Real-data use remains disabled until a separate operational data store, tenant/agency scoping, an approved deletion schedule, privacy review, and operator access provisioning are implemented.
+
+These limits are covered by API access-control tests for public reads, unauthenticated write rejection, same-origin checks, per-account rate limits, allowlisted operator access, audit-field minimization, and the documented retention boundary.
 
 ## Important files
 

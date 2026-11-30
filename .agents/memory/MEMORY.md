@@ -1,1 +1,2 @@
 - [WFEO homepage fidelity](wfeo-homepage-fidelity.md) — Keep future edits faithful to the supplied composition; do not reinterpret it as a generic landing page.
+- [Leaflet map lifecycle](leaflet-map-lifecycle.md) — Cancel delayed map callbacks during component cleanup before removing the Leaflet instance.

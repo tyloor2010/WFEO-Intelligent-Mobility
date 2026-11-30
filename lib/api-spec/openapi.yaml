@@ -557,9 +557,20 @@ components:
           type: array
           items: { type: string, enum: [walk, transit, car, bicycle] }
         accessibilityRequired: { type: boolean, default: false }
+    RouteContextNotice:
+      type: object
+      required: [id, kind, label, detail, source, distanceMeters, influencesScore]
+      properties:
+        id: { type: integer }
+        kind: { type: string, enum: [traffic, road-report] }
+        label: { type: string }
+        detail: { type: string }
+        source: { type: string, enum: [simulated, user-report] }
+        distanceMeters: { type: number }
+        influencesScore: { type: boolean }
     JourneyOption:
       type: object
-      required: [id, label, mode, durationMinutes, distanceKm, costEstimate, emissionsKg, transfers, explanation]
+      required: [id, label, mode, durationMinutes, distanceKm, costEstimate, emissionsKg, transfers, explanation, source, distanceSource, durationSource, costSource, emissionsSource, transfersSource, nearbyContext]
       properties:
         id: { type: string }
         label: { type: string }
@@ -572,9 +583,18 @@ components:
         emissionsKg: { type: number }
         transfers: { type: integer }
         explanation: { type: string }
+        source: { type: string, enum: [google-maps, simulated] }
+        distanceSource: { type: string, enum: [google-maps, modeled] }
+        durationSource: { type: string, enum: [google-maps, modeled] }
+        costSource: { type: string, enum: [modeled] }
+        emissionsSource: { type: string, enum: [modeled] }
+        transfersSource: { type: string, enum: [modeled] }
+        nearbyContext:
+          type: array
+          items: { $ref: "#/components/schemas/RouteContextNotice" }
     JourneyPlan:
       type: object
-      required: [id, origin, destination, preference, options, selectedRouteId, assumptions, createdAt, source]
+      required: [id, origin, destination, preference, options, selectedRouteId, assumptions, createdAt, source, providerStatus, providerNotice]
       properties:
         id: { type: integer }
         origin: { type: string }
@@ -586,7 +606,9 @@ components:
         selectedRouteId: { type: string }
         assumptions: { type: string }
         createdAt: { type: string, format: date-time }
-        source: { type: string, enum: [simulated] }
+        source: { type: string, enum: [google-maps, mixed, simulated] }
+        providerStatus: { type: string, enum: [available, partial, unavailable, not-refreshed] }
+        providerNotice: { type: string }
     JourneyUpdate:
       type: object
       required: [selectedRouteId]
@@ -779,7 +801,7 @@ components:
         destination: { type: string, minLength: 2, maxLength: 120 }
     FleetRoute:
       type: object
-      required: [id, label, distanceKm, durationMinutes, estimatedFuelLiters, roadSuitability, restrictions, score, explanation]
+      required: [id, label, distanceKm, durationMinutes, estimatedFuelLiters, roadSuitability, restrictions, score, explanation, source, distanceSource, durationSource, fuelSource, roadSuitabilitySource, nearbyContext]
       properties:
         id: { type: string }
         label: { type: string }
@@ -792,9 +814,17 @@ components:
           items: { type: string }
         score: { type: number }
         explanation: { type: string }
+        source: { type: string, enum: [google-maps, simulated] }
+        distanceSource: { type: string, enum: [google-maps, modeled] }
+        durationSource: { type: string, enum: [google-maps, modeled] }
+        fuelSource: { type: string, enum: [modeled] }
+        roadSuitabilitySource: { type: string, enum: [unverified] }
+        nearbyContext:
+          type: array
+          items: { $ref: "#/components/schemas/RouteContextNotice" }
     FleetOptimization:
       type: object
-      required: [id, vehicleId, origin, destination, options, recommendedRouteId, selectedRouteId, recommendedReason, assumptions, createdAt, source]
+      required: [id, vehicleId, origin, destination, options, recommendedRouteId, selectedRouteId, recommendedReason, assumptions, createdAt, source, providerStatus, providerNotice]
       properties:
         id: { type: integer }
         vehicleId: { type: integer }
@@ -808,7 +838,9 @@ components:
         recommendedReason: { type: string }
         assumptions: { type: string }
         createdAt: { type: string, format: date-time }
-        source: { type: string, enum: [simulated] }
+        source: { type: string, enum: [google-maps, mixed, simulated] }
+        providerStatus: { type: string, enum: [available, partial, unavailable, not-refreshed] }
+        providerNotice: { type: string }
     FleetOperationUpdate:
       type: object
       required: [selectedRouteId]

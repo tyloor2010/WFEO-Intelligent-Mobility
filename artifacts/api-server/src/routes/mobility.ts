@@ -70,16 +70,82 @@ import {
   vehiclesTable,
 } from "@workspace/db";
 import {
+  applyGoogleFleetRoutes,
+  applyGoogleJourneyRoutes,
   calculateFleetRoutes,
   calculateJourneyOptions,
   calculateMaintenancePriority,
+  matchNearbyRouteContext,
+  type RouteContextPoint,
   signalRecommendation,
 } from "../lib/mobility-calculations";
+import { createGoogleRoutesSession, type GoogleTravelMode } from "../lib/google-maps-routes";
+import { auditMobilityWrite, requireSignedInDemoWrite } from "../middlewares/mobilityAccess";
 
 const router: IRouter = Router();
+router.use(requireSignedInDemoWrite, auditMobilityWrite);
 
 const densityScore: Record<string, number> = { low: 20, moderate: 45, high: 72, severe: 92 };
 const severityToNotification: Record<string, string> = { low: "info", moderate: "warning", high: "warning", critical: "urgent" };
+
+function routeProviderSummary(options: Array<{ source: string }>) {
+  const liveCount = options.filter((option) => option.source === "google-maps").length;
+  if (liveCount === 0) {
+    return {
+      source: "simulated" as const,
+      providerStatus: "unavailable" as const,
+      providerNotice: "Google Maps routes were unavailable for this request; modeled scenario values are shown.",
+    };
+  }
+  if (liveCount < options.length) {
+    return {
+      source: "mixed" as const,
+      providerStatus: "partial" as const,
+      providerNotice:
+        "Some travel modes use Google Maps distance and time; remaining options are modeled. Cost, fuel, transfers, and emissions remain estimates.",
+    };
+  }
+  return {
+    source: "google-maps" as const,
+    providerStatus: "available" as const,
+    providerNotice:
+      "Distance and time are from Google Maps. Cost, fuel, transfers, and emissions remain modeled. Live route results are not saved or drawn on the OpenStreetMap map.",
+  };
+}
+
+async function nearbyContextPoints(): Promise<RouteContextPoint[]> {
+  const [trafficRows, roadRows] = await Promise.all([
+    db.select().from(trafficObservationsTable)
+      .orderBy(desc(trafficObservationsTable.createdAt))
+      .limit(50),
+    db.select().from(roadReportsTable)
+      .where(ne(roadReportsTable.maintenanceStatus, "resolved"))
+      .orderBy(desc(roadReportsTable.reportedAt))
+      .limit(50),
+  ]);
+  return [
+    ...trafficRows.map((row): RouteContextPoint => ({
+      id: row.id,
+      kind: "traffic",
+      label: row.intersection,
+      detail: `${row.density} demonstration traffic · ${row.vehiclesPerMinute} vehicles/min`,
+      source: "simulated",
+      latitude: row.latitude,
+      longitude: row.longitude,
+      radiusMeters: 150,
+    })),
+    ...roadRows.map((row): RouteContextPoint => ({
+      id: row.id,
+      kind: "road-report",
+      label: row.location,
+      detail: `${row.issueType} · ${row.severity} severity · ${row.verificationStatus} · ${row.maintenanceStatus}`,
+      source: row.source === "simulated" ? "simulated" : "user-report",
+      latitude: row.latitude,
+      longitude: row.longitude,
+      radiusMeters: 250,
+    })),
+  ];
+}
 
 function journeyResponse(row: typeof journeysTable.$inferSelect): JourneyPlan {
   const selectedRoute = row.options.find((option) => option.id === row.selectedRouteId) ?? row.options[0];
@@ -88,11 +154,24 @@ function journeyResponse(row: typeof journeysTable.$inferSelect): JourneyPlan {
     origin: row.origin,
     destination: row.destination,
     preference: row.preference,
-    options: row.options,
+    options: row.options.map((option) => ({
+      ...option,
+      source: "simulated",
+      distanceSource: "modeled",
+      durationSource: "modeled",
+      costSource: "modeled",
+      emissionsSource: "modeled",
+      transfersSource: "modeled",
+      nearbyContext: [],
+    })),
     selectedRouteId: selectedRoute?.id ?? "",
-    assumptions: row.assumptions,
+    assumptions:
+      "Saved history contains modeled scenario values only. Unmatched traffic is not used, and Google Maps route results are not stored; re-run the plan for fresh provider data.",
     createdAt: row.createdAt,
     source: "simulated",
+    providerStatus: "not-refreshed",
+    providerNotice:
+      "This saved record contains only the demonstration scenario. Google Maps data is returned only for the current request and is not retained.",
   };
 }
 
@@ -296,29 +375,85 @@ router.post("/journeys/plan", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [latestTraffic] = await db.select({ density: trafficObservationsTable.density })
-    .from(trafficObservationsTable)
-    .orderBy(desc(trafficObservationsTable.createdAt))
-    .limit(1);
-  const options = calculateJourneyOptions(parsed.data, latestTraffic?.density);
+  const modeledOptions = calculateJourneyOptions(parsed.data);
   const accessibilityNote = parsed.data.accessibilityRequired
     ? " Accessibility attributes are not available or verified."
     : "";
-  const assumptions = `Scenario-only estimates: no geocoder, live schedules, fare source, or verified route geometry is connected. Distance is a repeatable synthetic urban scenario.${latestTraffic ? ` The latest shared traffic record (${latestTraffic.density}, demonstration) adjusts transit and car scenario times; it is not spatially matched to this route.` : " No shared traffic record was available."}${accessibilityNote}`;
+  const savedAssumptions =
+    "Saved history stores modeled scenario values only; unmatched traffic is not used, and live Google Maps route results are not retained.";
   const [row] = await db.insert(journeysTable).values({
     origin: parsed.data.origin.trim(),
     destination: parsed.data.destination.trim(),
     preference: parsed.data.preference,
-    options,
-    selectedRouteId: options[0]?.id ?? null,
-    assumptions,
+    options: modeledOptions,
+    selectedRouteId: modeledOptions[0]?.id ?? null,
+    assumptions: savedAssumptions,
     source: "simulated",
   }).returning();
   if (!row) {
     res.status(500).json({ error: "Journey plan could not be saved" });
     return;
   }
-  res.status(201).json(PlanJourneyResponse.parse(journeyResponse(row)));
+
+  const modes = parsed.data.modes?.length
+    ? parsed.data.modes
+    : ["walk", "transit", "car", "bicycle"];
+  const providerModes: Record<string, GoogleTravelMode> = {
+    walk: "WALK",
+    transit: "TRANSIT",
+    car: "DRIVE",
+    bicycle: "BICYCLE",
+  };
+  const session = await createGoogleRoutesSession();
+  const contextPoints = session.available ? await nearbyContextPoints() : [];
+  const liveRoutes = new Map<
+    string,
+    { distanceKm: number; durationMinutes: number; nearbyContext: ReturnType<typeof matchNearbyRouteContext> }
+  >();
+  if (session.available) {
+    const lookups = await Promise.all(
+      modes.map(async (mode) => {
+        const travelMode = providerModes[mode];
+        if (!travelMode) return;
+        const [route] = await session.computeRoutes(
+          parsed.data.origin,
+          parsed.data.destination,
+          travelMode,
+        );
+        if (!route) return;
+        liveRoutes.set(mode, {
+          distanceKm: route.distanceKm,
+          durationMinutes: route.durationMinutes,
+          nearbyContext: matchNearbyRouteContext(route.encodedPolyline, contextPoints),
+        });
+      }),
+    );
+    void lookups;
+  }
+  const options = applyGoogleJourneyRoutes(
+    modeledOptions,
+    parsed.data.preference,
+    liveRoutes,
+  );
+  const provider = routeProviderSummary(options);
+  const selectedRouteId = options[0]?.id ?? row.selectedRouteId ?? "";
+  if (selectedRouteId) {
+    await db.update(journeysTable)
+      .set({ selectedRouteId })
+      .where(eq(journeysTable.id, row.id));
+  }
+  const assumptions =
+    `${provider.providerNotice} Only route distance and duration can be live provider values. ` +
+    `Cost, emissions, transfers, and accessibility remain estimates.${accessibilityNote} ` +
+    `Live Google Maps route results are not stored; this response is not cached.`;
+  res.setHeader("Cache-Control", "no-store, private");
+  res.status(201).json(PlanJourneyResponse.parse({
+    ...journeyResponse(row),
+    options,
+    selectedRouteId,
+    assumptions,
+    ...provider,
+  }));
 });
 
 router.patch("/journeys/:id", async (req, res): Promise<void> => {
@@ -697,16 +832,26 @@ router.get("/fleet/operations", async (_req, res): Promise<void> => {
       restrictions: route.restrictions.length
         ? route.restrictions
         : ["Road-network suitability and authority restrictions are not verified in this demonstration."],
+      source: "simulated",
+      distanceSource: "modeled",
+      durationSource: "modeled",
+      fuelSource: "modeled",
+      roadSuitabilitySource: "unverified",
+      nearbyContext: [],
     })),
     recommendedRouteId: row.recommendedRouteId,
     selectedRouteId: row.options.some((route) => route.id === row.selectedRouteId)
       ? row.selectedRouteId!
       : row.recommendedRouteId,
     recommendedReason:
-      "Lowest combined demonstration score across estimated time and fuel; road suitability is unverified, so confirm restrictions before real use.",
-    assumptions: row.assumptions,
+      "Lowest combined modeled score across estimated time and fuel; road suitability is unverified, so confirm restrictions before real use.",
+    assumptions:
+      "Saved history contains modeled distance, time, and fuel only. Unmatched traffic and road reports are not used; live Google Maps results are not stored.",
     createdAt: row.createdAt,
     source: "simulated",
+    providerStatus: "not-refreshed",
+    providerNotice:
+      "This saved record contains only the demonstration scenario. Google Maps data is returned only for the current request and is not retained.",
   }));
   res.json(ListFleetOperationsResponse.parse(operations));
 });
@@ -722,39 +867,68 @@ router.post("/fleet/optimize", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Vehicle not found; add or select a vehicle first" });
     return;
   }
-  const [latestTraffic] = await db.select({ density: trafficObservationsTable.density })
-    .from(trafficObservationsTable)
-    .orderBy(desc(trafficObservationsTable.createdAt))
-    .limit(1);
-  const [openRoadCount] = await db.select({ value: count() }).from(roadReportsTable).where(ne(roadReportsTable.maintenanceStatus, "resolved"));
-  const { options, recommendedRouteId, recommendedReason } = calculateFleetRoutes(parsed.data, vehicle, latestTraffic?.density);
+  const modeled = calculateFleetRoutes(parsed.data, vehicle);
   const [row] = await db.insert(fleetOperationsTable).values({
     vehicleId: vehicle.id,
     origin: parsed.data.origin.trim(),
     destination: parsed.data.destination.trim(),
-    options,
-    recommendedRouteId,
-    selectedRouteId: recommendedRouteId,
-    recommendedReason,
-    assumptions: `Scenario-only route estimates. The latest shared traffic record (${latestTraffic?.density ?? "none"}, demonstration) informs modeled travel time. ${Number(openRoadCount?.value ?? 0)} open road reports are retained as shared network context, not spatially matched to these routes. No routing, live traffic, fuel-price, or authority restriction feed is connected.`,
+    options: modeled.options,
+    recommendedRouteId: modeled.recommendedRouteId,
+    selectedRouteId: modeled.recommendedRouteId,
+    recommendedReason: modeled.recommendedReason,
+    assumptions:
+      "Saved history stores modeled route values only. Unmatched traffic and road reports do not affect the estimate.",
     source: "simulated",
   }).returning();
   if (!row) {
     res.status(500).json({ error: "Fleet route scenario could not be saved" });
     return;
   }
+
+  const session = await createGoogleRoutesSession();
+  const contextPoints = session.available ? await nearbyContextPoints() : [];
+  const providerRoutes = session.available
+    ? await session.computeRoutes(
+        parsed.data.origin,
+        parsed.data.destination,
+        "DRIVE",
+        true,
+      )
+    : [];
+  const liveFleet = applyGoogleFleetRoutes(
+    providerRoutes.map((route) => ({
+      distanceKm: route.distanceKm,
+      durationMinutes: route.durationMinutes,
+      nearbyContext: matchNearbyRouteContext(route.encodedPolyline, contextPoints),
+    })),
+    vehicle,
+  );
+  const options = liveFleet?.options ?? modeled.options;
+  const provider = routeProviderSummary(options);
+  const recommendedRouteId = liveFleet?.recommendedRouteId ?? modeled.recommendedRouteId;
+  const recommendedReason = liveFleet?.recommendedReason ?? modeled.recommendedReason;
+  if (liveFleet) {
+    await db.update(fleetOperationsTable)
+      .set({ recommendedRouteId, selectedRouteId: recommendedRouteId })
+      .where(eq(fleetOperationsTable.id, row.id));
+  }
+  const assumptions =
+    `${provider.providerNotice} Fuel remains modeled from the vehicle's entered consumption and cargo. ` +
+    `Road suitability is unverified; nearby local traffic and user reports are spatial context only. ` +
+    `Live Google Maps route results are not stored or cached.`;
+  res.setHeader("Cache-Control", "no-store, private");
   res.status(201).json(OptimizeFleetRouteResponse.parse({
     id: row.id,
     vehicleId: row.vehicleId,
     origin: row.origin,
     destination: row.destination,
-    options: row.options,
-    recommendedRouteId: row.recommendedRouteId,
-    selectedRouteId: row.selectedRouteId ?? row.recommendedRouteId,
-    recommendedReason: row.recommendedReason,
-    assumptions: row.assumptions,
+    options,
+    recommendedRouteId,
+    selectedRouteId: recommendedRouteId,
+    recommendedReason,
+    assumptions,
     createdAt: row.createdAt,
-    source: "simulated",
+    ...provider,
   }));
 });
 

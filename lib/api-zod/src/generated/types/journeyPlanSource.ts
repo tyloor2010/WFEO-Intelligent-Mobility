@@ -10,5 +10,7 @@ export type JourneyPlanSource = typeof JourneyPlanSource[keyof typeof JourneyPla
 
 
 export const JourneyPlanSource = {
+  'google-maps': 'google-maps',
+  mixed: 'mixed',
   simulated: 'simulated',
 } as const;
