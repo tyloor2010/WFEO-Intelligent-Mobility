@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, count, desc, eq, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import {
   ActivityItem,
@@ -75,7 +75,9 @@ import {
   calculateFleetRoutes,
   calculateJourneyOptions,
   calculateMaintenancePriority,
+  journeyScenarioDefaults,
   matchNearbyRouteContext,
+  recommendedIncidentResponseCategory,
   type RouteContextPoint,
   signalRecommendation,
 } from "../lib/mobility-calculations";
@@ -87,6 +89,12 @@ router.use(requireSignedInDemoWrite, auditMobilityWrite);
 
 const densityScore: Record<string, number> = { low: 20, moderate: 45, high: 72, severe: 92 };
 const severityToNotification: Record<string, string> = { low: "info", moderate: "warning", high: "warning", critical: "urgent" };
+const incidentResponseText: Record<string, string> = {
+  ambulance: "Simulated recommendation: ambulance. Review the report and follow an authorized emergency protocol; no call was placed.",
+  "fire-service": "Simulated recommendation: fire and rescue. Review the report and follow an authorized fire-response protocol; no service was contacted.",
+  "road-maintenance": "Simulated recommendation: road-maintenance review. No maintenance agency was contacted.",
+  "traffic-authority": "Simulated recommendation: traffic-authority review. No traffic controls were changed.",
+};
 
 function routeProviderSummary(options: Array<{ source: string }>) {
   const liveCount = options.filter((option) => option.source === "google-maps").length;
@@ -111,6 +119,12 @@ function routeProviderSummary(options: Array<{ source: string }>) {
     providerNotice:
       "Distance and time are from Google Maps. Cost, fuel, transfers, and emissions remain modeled. Live route results are not saved or drawn on the OpenStreetMap map.",
   };
+}
+
+function savedModeledExplanation(explanation: string): string {
+  const baseline = explanation.split(/latest shared traffic record/i)[0]?.trim() ?? "";
+  const cleanBaseline = baseline.replace(/[.,;\s]+$/, "");
+  return `${cleanBaseline ? `${cleanBaseline}. ` : ""}Saved history values are modeled; unmatched traffic is not used.`;
 }
 
 async function nearbyContextPoints(): Promise<RouteContextPoint[]> {
@@ -163,6 +177,7 @@ function journeyResponse(row: typeof journeysTable.$inferSelect): JourneyPlan {
       emissionsSource: "modeled",
       transfersSource: "modeled",
       nearbyContext: [],
+      explanation: savedModeledExplanation(option.explanation),
     })),
     selectedRouteId: selectedRoute?.id ?? "",
     assumptions:
@@ -176,6 +191,7 @@ function journeyResponse(row: typeof journeysTable.$inferSelect): JourneyPlan {
 }
 
 function incidentResponse(row: typeof incidentsTable.$inferSelect): Incident {
+  const responseCategory = recommendedIncidentResponseCategory(row.eventType);
   return {
     id: row.id,
     eventType: row.eventType,
@@ -185,8 +201,8 @@ function incidentResponse(row: typeof incidentsTable.$inferSelect): Incident {
     severity: row.severity,
     verificationStatus: row.verificationStatus,
     status: row.status,
-    responseCategory: row.responseCategory,
-    recommendedResponse: row.recommendedResponse,
+    responseCategory,
+    recommendedResponse: incidentResponseText[responseCategory] ?? incidentResponseText["traffic-authority"]!,
     description: row.description,
     detectedAt: row.detectedAt,
     source: row.source === "demonstration" ? "demonstration" : "simulated",
@@ -380,7 +396,9 @@ router.post("/journeys/plan", async (req, res): Promise<void> => {
     ? " Accessibility attributes are not available or verified."
     : "";
   const savedAssumptions =
-    "Saved history stores modeled scenario values only; unmatched traffic is not used, and live Google Maps route results are not retained.";
+    `Editable demonstration factors (kg CO₂e/vehicle-km): ${JSON.stringify({ ...journeyScenarioDefaults.emissionFactorsKgPerKm, ...parsed.data.emissionFactorsKgPerKm })}; ` +
+    `passenger occupancy: ${JSON.stringify({ ...journeyScenarioDefaults.occupancyByMode, ...parsed.data.occupancyByMode })}. ` +
+    "These are not local or verified factors. Saved history stores scenario values only; unmatched traffic is not used, and live Google Maps results are not retained.";
   const [row] = await db.insert(journeysTable).values({
     origin: parsed.data.origin.trim(),
     destination: parsed.data.destination.trim(),
@@ -434,14 +452,10 @@ router.post("/journeys/plan", async (req, res): Promise<void> => {
     modeledOptions,
     parsed.data.preference,
     liveRoutes,
+    parsed.data,
   );
   const provider = routeProviderSummary(options);
   const selectedRouteId = options[0]?.id ?? row.selectedRouteId ?? "";
-  if (selectedRouteId) {
-    await db.update(journeysTable)
-      .set({ selectedRouteId })
-      .where(eq(journeysTable.id, row.id));
-  }
   const assumptions =
     `${provider.providerNotice} Only route distance and duration can be live provider values. ` +
     `Cost, emissions, transfers, and accessibility remain estimates.${accessibilityNote} ` +
@@ -485,9 +499,9 @@ router.patch("/journeys/:id", async (req, res): Promise<void> => {
   res.json(UpdateJourneyResponse.parse(journeyResponse(row)));
 });
 
-router.get("/traffic", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(trafficObservationsTable).orderBy(desc(trafficObservationsTable.createdAt)).limit(40);
-  const observations: TrafficObservation[] = rows.map((row) => ({
+function trafficObservationResponse(row: typeof trafficObservationsTable.$inferSelect): TrafficObservation {
+  const safety = signalRecommendation(row.density, row.vehiclesPerMinute);
+  return {
     id: row.id,
     intersection: row.intersection,
     latitude: row.latitude,
@@ -496,9 +510,16 @@ router.get("/traffic", async (_req, res): Promise<void> => {
     vehiclesPerMinute: row.vehiclesPerMinute,
     suggestedGreenSeconds: row.suggestedGreenSeconds,
     recommendation: row.recommendation,
+    queueEstimateVehicles: safety.queueEstimateVehicles,
+    signalSafetyPlan: safety.signalSafetyPlan,
     createdAt: row.createdAt,
     source: "simulated",
-  }));
+  };
+}
+
+router.get("/traffic", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(trafficObservationsTable).orderBy(desc(trafficObservationsTable.createdAt)).limit(40);
+  const observations: TrafficObservation[] = rows.map(trafficObservationResponse);
   const total = rows.reduce((sum, row) => sum + row.vehiclesPerMinute, 0);
   const byDensity = rows.map((row) => densityScore[row.density] ?? 0);
   const index = byDensity.length ? Math.round(byDensity.reduce((a, b) => a + b, 0) / byDensity.length) : 0;
@@ -532,7 +553,8 @@ router.post("/traffic/simulate", async (req, res): Promise<void> => {
   const recommendation = signalRecommendation(parsed.data.density, parsed.data.vehiclesPerMinute);
   const [row] = await db.insert(trafficObservationsTable).values({
     ...parsed.data,
-    ...recommendation,
+    suggestedGreenSeconds: recommendation.suggestedGreenSeconds,
+    recommendation: recommendation.recommendation,
     source: "simulated",
   }).returning();
   if (!row) {
@@ -546,9 +568,7 @@ router.post("/traffic/simulate", async (req, res): Promise<void> => {
     source: "simulated",
   });
   res.status(201).json(SimulateTrafficObservationResponse.parse({
-    ...row,
-    createdAt: row.createdAt,
-    source: "simulated",
+    ...trafficObservationResponse(row),
   }));
 });
 
@@ -563,17 +583,13 @@ router.post("/incidents", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const responseText: Record<string, string> = {
-    ambulance: "Demonstration only: review the location and follow the authorized emergency-response protocol. No call has been placed.",
-    "fire-service": "Demonstration only: review the location and follow the authorized fire-response protocol. No service has been contacted.",
-    "road-maintenance": "Route the record for human review by an authorized road-maintenance team.",
-    "traffic-authority": "Review the scenario with an authorized traffic operator; no traffic controls were changed.",
-  };
+  const responseCategory = recommendedIncidentResponseCategory(parsed.data.eventType);
   const [row] = await db.insert(incidentsTable).values({
     ...parsed.data,
+    responseCategory,
     verificationStatus: "unverified",
     status: "new",
-    recommendedResponse: responseText[parsed.data.responseCategory] ?? responseText["traffic-authority"]!,
+    recommendedResponse: incidentResponseText[responseCategory] ?? incidentResponseText["traffic-authority"]!,
     source: "simulated",
   }).returning();
   if (!row) {
@@ -723,6 +739,25 @@ router.post("/road-reports", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+  if (parsed.data.source === "simulated") {
+    const duplicateCutoff = new Date(Date.now() - 60_000);
+    const [duplicate] = await db.select({ id: roadReportsTable.id }).from(roadReportsTable).where(and(
+      eq(roadReportsTable.issueType, parsed.data.issueType),
+      eq(roadReportsTable.source, "simulated"),
+      eq(roadReportsTable.verificationStatus, "unverified"),
+      gte(roadReportsTable.reportedAt, duplicateCutoff),
+      sql`lower(trim(${roadReportsTable.location})) = ${parsed.data.location.trim().toLowerCase()}`,
+      sql`abs(${roadReportsTable.latitude} - ${parsed.data.latitude}) < 0.0001`,
+      sql`abs(${roadReportsTable.longitude} - ${parsed.data.longitude}) < 0.0001`,
+    )).limit(1);
+    if (duplicate) {
+      res.status(409).json({
+        error: "Possible duplicate simulated road-impact report suppressed for this location.",
+        duplicateId: duplicate.id,
+      });
+      return;
+    }
+  }
   const [row] = await db.insert(roadReportsTable).values({
     ...parsed.data,
     supportingObservations: 1,
@@ -828,7 +863,7 @@ router.get("/fleet/operations", async (_req, res): Promise<void> => {
     destination: row.destination,
     options: row.options.map((route) => ({
       ...route,
-      roadSuitability: "caution" as const,
+      roadSuitability: route.safetyAssessment?.status === "rejected" ? "unsuitable" as const : "caution" as const,
       restrictions: route.restrictions.length
         ? route.restrictions
         : ["Road-network suitability and authority restrictions are not verified in this demonstration."],
@@ -838,15 +873,15 @@ router.get("/fleet/operations", async (_req, res): Promise<void> => {
       fuelSource: "modeled",
       roadSuitabilitySource: "unverified",
       nearbyContext: [],
+      explanation: savedModeledExplanation(route.explanation),
     })),
     recommendedRouteId: row.recommendedRouteId,
     selectedRouteId: row.options.some((route) => route.id === row.selectedRouteId)
       ? row.selectedRouteId!
       : row.recommendedRouteId,
-    recommendedReason:
-      "Lowest combined modeled score across estimated time and fuel; road suitability is unverified, so confirm restrictions before real use.",
+    recommendedReason: row.recommendedReason,
     assumptions:
-      "Saved history contains modeled distance, time, and fuel only. Unmatched traffic and road reports are not used; live Google Maps results are not stored.",
+      "Saved history contains modeled route values and explicitly labeled road-profile examples only. It is not verified against a physical road network; unmatched traffic and reports are not used.",
     createdAt: row.createdAt,
     source: "simulated",
     providerStatus: "not-refreshed",
@@ -907,11 +942,6 @@ router.post("/fleet/optimize", async (req, res): Promise<void> => {
   const provider = routeProviderSummary(options);
   const recommendedRouteId = liveFleet?.recommendedRouteId ?? modeled.recommendedRouteId;
   const recommendedReason = liveFleet?.recommendedReason ?? modeled.recommendedReason;
-  if (liveFleet) {
-    await db.update(fleetOperationsTable)
-      .set({ recommendedRouteId, selectedRouteId: recommendedRouteId })
-      .where(eq(fleetOperationsTable.id, row.id));
-  }
   const assumptions =
     `${provider.providerNotice} Fuel remains modeled from the vehicle's entered consumption and cargo. ` +
     `Road suitability is unverified; nearby local traffic and user reports are spatial context only. ` +
@@ -946,8 +976,19 @@ router.patch("/fleet/operations/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Fleet comparison not found" });
     return;
   }
-  if (!current.options.some((route) => route.id === body.data.selectedRouteId)) {
+  const selectedRoute = current.options.find((route) => route.id === body.data.selectedRouteId);
+  if (!selectedRoute) {
     res.status(400).json({ error: "Selected route is not part of this fleet comparison" });
+    return;
+  }
+  if (selectedRoute.safetyAssessment?.status === "rejected") {
+    res.status(400).json({ error: "A route that fails a mandatory demonstration restriction cannot be selected" });
+    return;
+  }
+  const [vehicle] = await db.select().from(vehiclesTable).where(eq(vehiclesTable.id, current.vehicleId)).limit(1);
+  if ((vehicle?.vehicleType === "fuel-truck" || vehicle?.vehicleType === "heavy-truck") &&
+      selectedRoute.safetyAssessment?.status !== "scenario-compatible") {
+    res.status(409).json({ error: "A heavy or hazardous-cargo route cannot be selected without route-specific access evidence" });
     return;
   }
   const [row] = await db.update(fleetOperationsTable)
@@ -965,17 +1006,28 @@ router.patch("/fleet/operations/:id", async (req, res): Promise<void> => {
     destination: row.destination,
     options: row.options.map((route) => ({
       ...route,
-      roadSuitability: "caution" as const,
+      roadSuitability: route.safetyAssessment?.status === "rejected" ? "unsuitable" as const : "caution" as const,
       restrictions: route.restrictions.length
         ? route.restrictions
         : ["Road-network suitability and authority restrictions are not verified in this demonstration."],
+      source: "simulated",
+      distanceSource: "modeled",
+      durationSource: "modeled",
+      fuelSource: "modeled",
+      roadSuitabilitySource: "unverified",
+      nearbyContext: [],
+      explanation: savedModeledExplanation(route.explanation),
     })),
     recommendedRouteId: row.recommendedRouteId,
     selectedRouteId: row.selectedRouteId ?? row.recommendedRouteId,
     recommendedReason: row.recommendedReason,
-    assumptions: row.assumptions,
+    assumptions:
+      "Saved history contains modeled distance, time, and fuel only. Unmatched traffic and road reports are not used; live Google Maps results are not stored.",
     createdAt: row.createdAt,
     source: "simulated",
+    providerStatus: "not-refreshed",
+    providerNotice:
+      "This saved record contains only the demonstration scenario. Google Maps data is returned only for the current request and is not retained.",
   }));
 });
 

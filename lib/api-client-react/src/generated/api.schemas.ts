@@ -69,7 +69,60 @@ export const JourneyInputModesItem = {
   transit: 'transit',
   car: 'car',
   bicycle: 'bicycle',
+  'transit-walk': 'transit-walk',
 } as const;
+
+/**
+ * Editable demonstration assumptions, not locally verified emission factors.
+ */
+export type JourneyInputEmissionFactorsKgPerKm = {
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  walk?: number;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  transit?: number;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  car?: number;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  bicycle?: number;
+};
+
+/**
+ * Assumed passengers used to convert vehicle-km factors to per-passenger estimates.
+ */
+export type JourneyInputOccupancyByMode = {
+  /**
+     * @maximum 500
+     * @exclusiveMinimum 0
+     */
+  walk?: number;
+  /**
+     * @maximum 500
+     * @exclusiveMinimum 0
+     */
+  transit?: number;
+  /**
+     * @maximum 500
+     * @exclusiveMinimum 0
+     */
+  car?: number;
+  /**
+     * @maximum 500
+     * @exclusiveMinimum 0
+     */
+  bicycle?: number;
+};
 
 export interface JourneyInput {
   /**
@@ -85,6 +138,10 @@ export interface JourneyInput {
   preference: JourneyInputPreference;
   modes?: JourneyInputModesItem[];
   accessibilityRequired?: boolean;
+  /** Editable demonstration assumptions, not locally verified emission factors. */
+  emissionFactorsKgPerKm?: JourneyInputEmissionFactorsKgPerKm;
+  /** Assumed passengers used to convert vehicle-km factors to per-passenger estimates. */
+  occupancyByMode?: JourneyInputOccupancyByMode;
 }
 
 export type RouteContextNoticeKind = typeof RouteContextNoticeKind[keyof typeof RouteContextNoticeKind];
@@ -158,6 +215,17 @@ export const JourneyOptionTransfersSource = {
   modeled: 'modeled',
 } as const;
 
+export interface JourneySegment {
+  mode: string;
+  distanceKm: number;
+  durationMinutes: number;
+  /** Unitless demonstration estimate, not a local fare or currency. */
+  costEstimate: number;
+  emissionsFactorKgPerVehicleKm: number;
+  occupancy: number;
+  emissionsKg: number;
+}
+
 export interface JourneyOption {
   id: string;
   label: string;
@@ -176,6 +244,8 @@ export interface JourneyOption {
   emissionsSource: JourneyOptionEmissionsSource;
   transfersSource: JourneyOptionTransfersSource;
   nearbyContext: RouteContextNotice[];
+  /** Optional per-segment calculation breakdown; older saved records may omit it. */
+  segments?: JourneySegment[];
 }
 
 export type JourneyPlanSource = typeof JourneyPlanSource[keyof typeof JourneyPlanSource];
@@ -267,6 +337,56 @@ export const TrafficObservationSource = {
   simulated: 'simulated',
 } as const;
 
+export type SignalSafetyPlanStatus = typeof SignalSafetyPlanStatus[keyof typeof SignalSafetyPlanStatus];
+
+
+export const SignalSafetyPlanStatus = {
+  'valid-recommendation': 'valid-recommendation',
+  rejected: 'rejected',
+} as const;
+
+export type SignalSafetyPlanSource = typeof SignalSafetyPlanSource[keyof typeof SignalSafetyPlanSource];
+
+
+export const SignalSafetyPlanSource = {
+  'demonstration-configuration': 'demonstration-configuration',
+} as const;
+
+export type SignalSafetyPlanPhaseScheduleItemPhase = typeof SignalSafetyPlanPhaseScheduleItemPhase[keyof typeof SignalSafetyPlanPhaseScheduleItemPhase];
+
+
+export const SignalSafetyPlanPhaseScheduleItemPhase = {
+  'vehicle-green': 'vehicle-green',
+  'yellow-transition': 'yellow-transition',
+  'all-red-clearance': 'all-red-clearance',
+  'pedestrian-walk': 'pedestrian-walk',
+  'pedestrian-clearance': 'pedestrian-clearance',
+} as const;
+
+export type SignalSafetyPlanPhaseScheduleItem = {
+  phase: SignalSafetyPlanPhaseScheduleItemPhase;
+  startSecond: number;
+  durationSeconds: number;
+  endSecond: number;
+};
+
+export interface SignalSafetyPlan {
+  status: SignalSafetyPlanStatus;
+  currentGreenSeconds: number;
+  recommendedGreenSeconds: number;
+  minimumGreenSeconds: number;
+  maximumGreenSeconds: number;
+  yellowSeconds: number;
+  allRedSeconds: number;
+  pedestrianWalkSeconds: number;
+  pedestrianClearanceSeconds: number;
+  conflictCheckPassed: boolean;
+  humanApprovalRequired: boolean;
+  source: SignalSafetyPlanSource;
+  /** Sequential demonstration intervals checked for temporal overlap; this is not a real intersection conflict plan. */
+  phaseSchedule: SignalSafetyPlanPhaseScheduleItem[];
+}
+
 export interface TrafficObservation {
   id: number;
   intersection: string;
@@ -276,6 +396,8 @@ export interface TrafficObservation {
   vehiclesPerMinute: number;
   suggestedGreenSeconds: number;
   recommendation: string;
+  queueEstimateVehicles?: number;
+  signalSafetyPlan?: SignalSafetyPlan;
   createdAt: string;
   source: TrafficObservationSource;
 }
@@ -324,6 +446,8 @@ export const IncidentInputEventType = {
   'stopped-vehicle': 'stopped-vehicle',
   'road-hazard': 'road-hazard',
   'traffic-disturbance': 'traffic-disturbance',
+  'medical-emergency': 'medical-emergency',
+  fire: 'fire',
 } as const;
 
 export type IncidentInputSeverity = typeof IncidentInputSeverity[keyof typeof IncidentInputSeverity];
@@ -764,6 +888,55 @@ export const FleetRouteRoadSuitabilitySource = {
   unverified: 'unverified',
 } as const;
 
+export type FleetSafetyAssessmentStatus = typeof FleetSafetyAssessmentStatus[keyof typeof FleetSafetyAssessmentStatus];
+
+
+export const FleetSafetyAssessmentStatus = {
+  'scenario-compatible': 'scenario-compatible',
+  rejected: 'rejected',
+  unverified: 'unverified',
+} as const;
+
+export type FleetSafetyAssessmentSource = typeof FleetSafetyAssessmentSource[keyof typeof FleetSafetyAssessmentSource];
+
+
+export const FleetSafetyAssessmentSource = {
+  simulated: 'simulated',
+  unavailable: 'unavailable',
+} as const;
+
+export type FleetSafetyAssessmentRoadCondition = typeof FleetSafetyAssessmentRoadCondition[keyof typeof FleetSafetyAssessmentRoadCondition];
+
+
+export const FleetSafetyAssessmentRoadCondition = {
+  good: 'good',
+  fair: 'fair',
+  poor: 'poor',
+  unknown: 'unknown',
+} as const;
+
+export type FleetSafetyAssessmentResidentialExposure = typeof FleetSafetyAssessmentResidentialExposure[keyof typeof FleetSafetyAssessmentResidentialExposure];
+
+
+export const FleetSafetyAssessmentResidentialExposure = {
+  low: 'low',
+  moderate: 'moderate',
+  high: 'high',
+  unknown: 'unknown',
+} as const;
+
+export interface FleetSafetyAssessment {
+  status: FleetSafetyAssessmentStatus;
+  source: FleetSafetyAssessmentSource;
+  /** @nullable */
+  roadWidthMeters: number | null;
+  roadCondition: FleetSafetyAssessmentRoadCondition;
+  residentialExposure: FleetSafetyAssessmentResidentialExposure;
+  /** @nullable */
+  hazardousCargoPermitted: boolean | null;
+  explanation: string;
+}
+
 export interface FleetRoute {
   id: string;
   label: string;
@@ -780,6 +953,7 @@ export interface FleetRoute {
   fuelSource: FleetRouteFuelSource;
   roadSuitabilitySource: FleetRouteRoadSuitabilitySource;
   nearbyContext: RouteContextNotice[];
+  safetyAssessment?: FleetSafetyAssessment;
 }
 
 export type FleetOptimizationSource = typeof FleetOptimizationSource[keyof typeof FleetOptimizationSource];

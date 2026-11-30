@@ -14,4 +14,5 @@ export const JourneyInputModesItem = {
   transit: 'transit',
   car: 'car',
   bicycle: 'bicycle',
+  'transit-walk': 'transit-walk',
 } as const;

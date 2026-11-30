@@ -10,6 +10,21 @@ export type StoredJourneyOption = {
   emissionsKg: number;
   transfers: number;
   explanation: string;
+  source?: string;
+  distanceSource?: string;
+  durationSource?: string;
+  costSource?: string;
+  emissionsSource?: string;
+  transfersSource?: string;
+  segments?: {
+    mode: string;
+    distanceKm: number;
+    durationMinutes: number;
+    costEstimate: number;
+    emissionsFactorKgPerVehicleKm: number;
+    occupancy: number;
+    emissionsKg: number;
+  }[];
 };
 
 export const journeysTable = pgTable("journeys", {

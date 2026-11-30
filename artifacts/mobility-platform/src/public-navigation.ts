@@ -22,6 +22,8 @@ export const publicNavigationGroups: readonly NavigationGroup[] = [
       ['Platform overview', '/platform'],
       ['Methodology', '/engineering'],
       ['Architecture', '/architecture'],
+      ['Cost efficiency', '/cost-efficiency'],
+      ['Scalability', '/scalability'],
       ['Technology', '/technology'],
       ['Future', '/future'],
       ['Contact', '/contact'],

@@ -240,6 +240,10 @@ a { color: inherit; }
 .copy-block h2 {font:300 27px/1.15 var(--app-font-serif);letter-spacing:-.04em;margin:0 0 12px}
 .copy-block p,.copy-block li {color:#aaa9a2;line-height:1.8;font-size:13px}
 .copy-block ul {padding-left:19px}
+.legal-sections {max-width:860px;margin-top:48px}
+.legal-sections .copy-block {margin-bottom:34px}
+.legal-sections a,.legal-page .page-lede a {color:#ddd9ce;text-underline-offset:3px}
+.legal-sections a:hover,.legal-page .page-lede a:hover {color:#fff}
 .editorial-list {border-top:1px solid #3b3b35;margin-top:45px}
 .editorial-row {display:grid;grid-template-columns:68px 1fr 1fr;gap:20px;align-items:start;padding:23px 0;border-bottom:1px solid #3b3b35}
 .editorial-row b {font-size:10px;color:#8f8e87;letter-spacing:.1em}
@@ -248,6 +252,15 @@ a { color: inherit; }
 .page-cta {display:inline-flex;gap:18px;align-items:center;border:1px solid #aaa9a2;padding:13px 16px;text-decoration:none;font-size:11px;margin-top:19px}
 .page-cta:hover{background:#e9e8e2;color:#171715}
 .page-foot {border-top:1px solid #353530;padding:26px 7vw;display:flex;justify-content:space-between;color:#85847d;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.page-foot a {color:#aaa9a2;text-decoration:none}
+.page-foot a:hover {color:#fff}
+.provider-notice {display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 14px;margin:14px 0;border:1px solid #d3d1c7;background:#eeede7;color:#44463f;font-size:11px;line-height:1.6}
+.provider-notice p {margin:0}
+.provider-notice a {color:#282923;font-weight:600;white-space:nowrap}
+.route-source {display:inline-block;margin-left:4px;color:#62645c;font-size:10px}
+.route-context-list {margin:10px 0 0;padding:10px 0 0;border-top:1px solid #dedcd2;list-style:none}
+.route-context-list li {padding:5px 0;color:#686a62;font-size:11px;line-height:1.5}
+.route-context-list strong {color:#3d3f38}
 .work-shell { min-height:100vh; background:#e9e8e2; color:#20211e; }
 .work-top { background:#171816;color:#e8e7e1; }
 .work-top-inner {max-width:1500px;margin:auto;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}

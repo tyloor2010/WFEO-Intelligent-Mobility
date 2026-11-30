@@ -15,4 +15,6 @@ export const IncidentInputEventType = {
   'stopped-vehicle': 'stopped-vehicle',
   'road-hazard': 'road-hazard',
   'traffic-disturbance': 'traffic-disturbance',
+  'medical-emergency': 'medical-emergency',
+  fire: 'fire',
 } as const;

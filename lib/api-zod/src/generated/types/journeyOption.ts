@@ -11,6 +11,7 @@ import type { JourneyOptionDurationSource } from './journeyOptionDurationSource'
 import type { JourneyOptionEmissionsSource } from './journeyOptionEmissionsSource';
 import type { JourneyOptionSource } from './journeyOptionSource';
 import type { JourneyOptionTransfersSource } from './journeyOptionTransfersSource';
+import type { JourneySegment } from './journeySegment';
 import type { RouteContextNotice } from './routeContextNotice';
 
 export interface JourneyOption {
@@ -31,4 +32,6 @@ export interface JourneyOption {
   emissionsSource: JourneyOptionEmissionsSource;
   transfersSource: JourneyOptionTransfersSource;
   nearbyContext: RouteContextNotice[];
+  /** Optional per-segment calculation breakdown; older saved records may omit it. */
+  segments?: JourneySegment[];
 }

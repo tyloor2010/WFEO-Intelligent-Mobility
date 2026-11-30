@@ -21,6 +21,36 @@ export interface RouteContextPoint {
   radiusMeters: number;
 }
 
+export const journeyScenarioDefaults = {
+  emissionFactorsKgPerKm: { walk: 0, transit: 1.1, car: 0.21, bicycle: 0 },
+  occupancyByMode: { walk: 1, transit: 24, car: 1.5, bicycle: 1 },
+} as const;
+
+type JourneySegment = NonNullable<JourneyOption["segments"]>[number];
+type JourneyMode = "walk" | "transit" | "car" | "bicycle";
+
+function buildJourneySegment(
+  input: JourneyInput,
+  mode: JourneyMode,
+  distanceKm: number,
+  durationMinutes: number,
+  costEstimate: number,
+): JourneySegment {
+  const factor =
+    input.emissionFactorsKgPerKm?.[mode] ?? journeyScenarioDefaults.emissionFactorsKgPerKm[mode];
+  const occupancy =
+    input.occupancyByMode?.[mode] ?? journeyScenarioDefaults.occupancyByMode[mode];
+  return {
+    mode,
+    distanceKm: round(distanceKm),
+    durationMinutes,
+    costEstimate: round(costEstimate, 2),
+    emissionsFactorKgPerVehicleKm: factor,
+    occupancy,
+    emissionsKg: round((distanceKm * factor) / occupancy, 3),
+  };
+}
+
 interface RoutePoint {
   latitude: number;
   longitude: number;
@@ -110,81 +140,59 @@ export const calculateJourneyOptions = (input: JourneyInput): JourneyOption[] =>
   const distanceKm = scenarioDistance(input.origin, input.destination);
   const availableModes = input.modes?.length
     ? new Set(input.modes)
-    : new Set(["walk", "transit", "car", "bicycle"]);
+    : new Set(["walk", "transit", "car", "bicycle", "transit-walk"]);
 
+  const makeOption = (
+    id: string,
+    label: string,
+    mode: string,
+    segments: JourneySegment[],
+    transfers: number,
+    explanation: string,
+  ): JourneyOption => ({
+    id,
+    label,
+    mode,
+    durationMinutes: segments.reduce((sum, segment) => sum + segment.durationMinutes, 0),
+    distanceKm: round(segments.reduce((sum, segment) => sum + segment.distanceKm, 0)),
+    costEstimate: round(segments.reduce((sum, segment) => sum + segment.costEstimate, 0), 2),
+    emissionsKg: round(segments.reduce((sum, segment) => sum + segment.emissionsKg, 0), 3),
+    transfers,
+    explanation,
+    source: "simulated",
+    distanceSource: "modeled",
+    durationSource: "modeled",
+    costSource: "modeled",
+    emissionsSource: "modeled",
+    transfersSource: "modeled",
+    nearbyContext: [],
+    segments,
+  });
+
+  const walkKm = distanceKm;
+  const transitKm = distanceKm * 1.08;
+  const carKm = distanceKm * 1.12;
+  const bicycleKm = distanceKm * 1.04;
+  const combinationKm = distanceKm * 1.1;
+  const transitWalkKm = combinationKm * 0.75;
+  const walkConnectorKm = combinationKm - transitWalkKm;
   const candidates: JourneyOption[] = [
-    {
-      id: "walk",
-      label: "Lowest-emission",
-      mode: "Walking",
-      durationMinutes: Math.round((distanceKm / 4.4) * 60),
-      distanceKm: round(distanceKm),
-      costEstimate: 0,
-      emissionsKg: 0,
-      transfers: 0,
-      explanation: "Illustrative walking speed of 4.4 km/h; no routing or accessibility data is connected.",
-      source: "simulated",
-      distanceSource: "modeled",
-      durationSource: "modeled",
-      costSource: "modeled",
-      emissionsSource: "modeled",
-      transfersSource: "modeled",
-      nearbyContext: [],
-    },
-    {
-      id: "transit",
-      label: "Balanced recommendation",
-      mode: "Public transport",
-      durationMinutes: Math.round((distanceKm / 19) * 60 + 12),
-      distanceKm: round(distanceKm * 1.08),
-      costEstimate: round(0.55 + distanceKm * 0.13, 2),
-      emissionsKg: round(distanceKm * 0.045),
-      transfers: 1,
-      explanation: "Illustrative urban transit speed, one assumed transfer, and generic cost and emissions factors.",
-      source: "simulated",
-      distanceSource: "modeled",
-      durationSource: "modeled",
-      costSource: "modeled",
-      emissionsSource: "modeled",
-      transfersSource: "modeled",
-      nearbyContext: [],
-    },
-    {
-      id: "car",
-      label: "Fastest",
-      mode: "Private car",
-      durationMinutes: Math.round((distanceKm / 31) * 60 + 5),
-      distanceKm: round(distanceKm * 1.12),
-      costEstimate: round(distanceKm * 0.22, 2),
-      emissionsKg: round(distanceKm * 0.17),
-      transfers: 0,
-      explanation: "Illustrative urban driving speed and generic operating-cost and emissions factors.",
-      source: "simulated",
-      distanceSource: "modeled",
-      durationSource: "modeled",
-      costSource: "modeled",
-      emissionsSource: "modeled",
-      transfersSource: "modeled",
-      nearbyContext: [],
-    },
-    {
-      id: "bicycle",
-      label: "Active travel",
-      mode: "Bicycle",
-      durationMinutes: Math.round((distanceKm / 15) * 60),
-      distanceKm: round(distanceKm * 1.04),
-      costEstimate: 0,
-      emissionsKg: 0,
-      transfers: 0,
-      explanation: "Illustrative cycling speed; no cycle-lane or terrain data is connected.",
-      source: "simulated",
-      distanceSource: "modeled",
-      durationSource: "modeled",
-      costSource: "modeled",
-      emissionsSource: "modeled",
-      transfersSource: "modeled",
-      nearbyContext: [],
-    },
+    makeOption("walk", "Walk", "Walking", [
+      buildJourneySegment(input, "walk", walkKm, Math.round((walkKm / 4.4) * 60), 0),
+    ], 0, "Illustrative walking speed; direct operational emissions only, with no routing or accessibility data connected."),
+    makeOption("transit", "Public transport", "Public transport", [
+      buildJourneySegment(input, "transit", transitKm, Math.round((transitKm / 19) * 60 + 12), 0.55 + transitKm * 0.13),
+    ], 1, "Illustrative transit speed, one assumed transfer, and unitless demonstration cost."),
+    makeOption("car", "Private car", "Private car", [
+      buildJourneySegment(input, "car", carKm, Math.round((carKm / 31) * 60 + 5), carKm * 0.22),
+    ], 0, "Illustrative urban driving speed and unitless demonstration operating cost."),
+    makeOption("bicycle", "Bicycle", "Bicycle", [
+      buildJourneySegment(input, "bicycle", bicycleKm, Math.round((bicycleKm / 15) * 60), 0),
+    ], 0, "Illustrative cycling speed; cycle-lane and terrain data are not connected."),
+    makeOption("transit-walk", "Transit + walking", "Public transport + walking", [
+      buildJourneySegment(input, "transit", transitWalkKm, Math.round((transitWalkKm / 19) * 60 + 8), 0.55 + transitWalkKm * 0.13),
+      buildJourneySegment(input, "walk", walkConnectorKm, Math.round((walkConnectorKm / 4.4) * 60), 0),
+    ], 1, "Modeled combination with a 75% transit / 25% walking distance split and one assumed transfer; split is a demonstration input."),
   ].filter((option) => availableModes.has(option.id));
 
   if (input.accessibilityRequired) {
@@ -208,8 +216,9 @@ export function applyGoogleJourneyRoutes(
   options: JourneyOption[],
   preference: JourneyInput["preference"],
   routes: Map<string, { distanceKm: number; durationMinutes: number; nearbyContext: RouteContextNotice[] }>,
+  input: JourneyInput,
 ): JourneyOption[] {
-  const updated = options.map((option) => {
+  const updated = options.map((option): JourneyOption => {
     const route = routes.get(option.id);
     if (!route) return option;
     const distanceKm = round(route.distanceKm);
@@ -219,18 +228,20 @@ export function applyGoogleJourneyRoutes(
         : option.id === "car"
           ? round(distanceKm * 0.22, 2)
           : 0;
-    const emissionsKg =
-      option.id === "transit"
-        ? round(distanceKm * 0.045)
-        : option.id === "car"
-          ? round(distanceKm * 0.17)
-          : 0;
+    const mode = option.id as JourneyMode;
+    const segment = buildJourneySegment(
+      input,
+      mode,
+      distanceKm,
+      route.durationMinutes,
+      costEstimate,
+    );
     return {
       ...option,
       distanceKm,
       durationMinutes: route.durationMinutes,
       costEstimate,
-      emissionsKg,
+      emissionsKg: segment.emissionsKg,
       source: "google-maps",
       distanceSource: "google-maps",
       durationSource: "google-maps",
@@ -238,6 +249,7 @@ export function applyGoogleJourneyRoutes(
       emissionsSource: "modeled",
       transfersSource: "modeled",
       nearbyContext: route.nearbyContext,
+      segments: [segment],
       explanation:
         `Route distance and duration from Google Maps. Cost, emissions, and transfer count remain modeled; ` +
         `fare, accessibility, and service coverage are not guaranteed.${route.nearbyContext.length ? " Nearby local observations are shown as context only and do not alter this route time." : ""}`,
@@ -245,8 +257,8 @@ export function applyGoogleJourneyRoutes(
   });
   const sorters: Record<JourneyInput["preference"], (a: JourneyOption, b: JourneyOption) => number> = {
     balanced: (a, b) =>
-      a.durationMinutes + a.costEstimate * 4 + a.emissionsKg * 2 -
-      (b.durationMinutes + b.costEstimate * 4 + b.emissionsKg * 2),
+      a.durationMinutes * 0.4 + a.costEstimate * 9 + a.emissionsKg * 7 -
+      (b.durationMinutes * 0.4 + b.costEstimate * 9 + b.emissionsKg * 7),
     fastest: (a, b) => a.durationMinutes - b.durationMinutes,
     "lowest-cost": (a, b) => a.costEstimate - b.costEstimate,
     "lowest-carbon": (a, b) => a.emissionsKg - b.emissionsKg,
@@ -260,10 +272,34 @@ export const calculateFleetRoutes = (
 ): { options: FleetRoute[]; recommendedRouteId: string; recommendedReason: string } => {
   const baseDistance = scenarioDistance(input.origin, input.destination);
   const isHeavyVehicle = vehicle.vehicleType === "heavy-truck" || vehicle.vehicleType === "fuel-truck";
+  const carriesHazardousCargo = vehicle.vehicleType === "fuel-truck";
   const cargoFactor = Math.max(1, 1 + vehicle.cargoWeightKg / 18000);
   const suitabilityWarning = isHeavyVehicle
     ? "Heavy-vehicle height, weight, and road restrictions are not verified in this demonstration."
     : "Road-network suitability and authority restrictions are not verified in this demonstration.";
+  const demoProfiles = {
+    direct: { roadWidthMeters: 3.2, roadCondition: "poor" as const, residentialExposure: "high" as const, hazardousCargoPermitted: false, maximumCargoKg: 12_000 },
+    arterial: { roadWidthMeters: 4.5, roadCondition: "good" as const, residentialExposure: "moderate" as const, hazardousCargoPermitted: true, maximumCargoKg: 28_000 },
+    "low-stress": { roadWidthMeters: 5.2, roadCondition: "good" as const, residentialExposure: "low" as const, hazardousCargoPermitted: true, maximumCargoKg: 40_000 },
+  };
+  const safetyAssessment = (id: keyof typeof demoProfiles): NonNullable<FleetRoute["safetyAssessment"]> => {
+    const profile = demoProfiles[id];
+    const violations: string[] = [];
+    if (isHeavyVehicle && profile.roadWidthMeters < 3.5) violations.push("sample road width is below the configured heavy-vehicle minimum");
+    if (vehicle.cargoWeightKg > profile.maximumCargoKg) violations.push("cargo exceeds this sample route's configured capacity");
+    if (carriesHazardousCargo && !profile.hazardousCargoPermitted) violations.push("sample profile prohibits hazardous cargo");
+    return {
+      status: violations.length ? "rejected" : "scenario-compatible",
+      source: "simulated",
+      roadWidthMeters: profile.roadWidthMeters,
+      roadCondition: profile.roadCondition,
+      residentialExposure: profile.residentialExposure,
+      hazardousCargoPermitted: profile.hazardousCargoPermitted,
+      explanation: violations.length
+        ? `Rejected by demonstration rule: ${violations.join("; ")}.`
+        : "Passes the editable demonstration profile only; no physical road or authority restriction has been verified.",
+    };
+  };
   const routes: FleetRoute[] = [
     {
       id: "direct",
@@ -274,13 +310,14 @@ export const calculateFleetRoutes = (
       roadSuitability: "caution",
       restrictions: [suitabilityWarning],
       score: 0,
-      explanation: "Shortest illustrative path; suitability is uncertain because no authority road-restriction feed is connected.",
+      explanation: "Shortest illustrative path; sample road attributes are not mapped to a real road.",
       source: "simulated",
       distanceSource: "modeled",
       durationSource: "modeled",
       fuelSource: "modeled",
       roadSuitabilitySource: "unverified",
       nearbyContext: [],
+      safetyAssessment: safetyAssessment("direct"),
     },
     {
       id: "arterial",
@@ -298,6 +335,7 @@ export const calculateFleetRoutes = (
       fuelSource: "modeled",
       roadSuitabilitySource: "unverified",
       nearbyContext: [],
+      safetyAssessment: safetyAssessment("arterial"),
     },
     {
       id: "low-stress",
@@ -315,17 +353,23 @@ export const calculateFleetRoutes = (
       fuelSource: "modeled",
       roadSuitabilitySource: "unverified",
       nearbyContext: [],
+      safetyAssessment: safetyAssessment("low-stress"),
     },
   ];
 
   for (const route of routes) {
-    const suitabilityPenalty = route.roadSuitability === "unsuitable" ? 100 : route.roadSuitability === "caution" ? 24 : 0;
-    route.score = round(route.durationMinutes * 0.42 + route.estimatedFuelLiters * 5 + suitabilityPenalty, 2);
+    if (route.safetyAssessment?.status === "rejected") route.roadSuitability = "unsuitable";
+    const profilePenalty =
+      route.safetyAssessment?.roadCondition === "poor" ? 35 :
+        route.safetyAssessment?.residentialExposure === "high" && carriesHazardousCargo ? 30 : 0;
+    route.score = round(route.durationMinutes * 0.42 + route.estimatedFuelLiters * 5 + 24 + profilePenalty, 2);
   }
-  const recommended = [...routes].sort((a, b) => a.score - b.score)[0] ?? routes[0]!;
-  const recommendedReason =
-    "Lowest combined scenario score across estimated time and fuel; road suitability is unverified, so confirm restrictions before real use.";
-  return { options: routes, recommendedRouteId: recommended.id, recommendedReason };
+  const eligible = routes.filter((route) => route.safetyAssessment?.status !== "rejected");
+  const recommended = [...eligible].sort((a, b) => a.score - b.score)[0];
+  const recommendedReason = recommended
+    ? `Lowest combined demonstration score among ${eligible.length} routes that pass the sample vehicle, cargo, and road-profile constraints. These profiles are not verified against a real road network.`
+    : "No candidate passes the demonstration vehicle and cargo restrictions; no route is recommended.";
+  return { options: routes, recommendedRouteId: recommended?.id ?? "", recommendedReason };
 };
 
 export function applyGoogleFleetRoutes(
@@ -359,26 +403,144 @@ export function applyGoogleFleetRoutes(
       fuelSource: "modeled",
       roadSuitabilitySource: "unverified",
       nearbyContext: route.nearbyContext,
+      safetyAssessment: {
+        status: "unverified",
+        source: "unavailable",
+        roadWidthMeters: null,
+        roadCondition: "unknown",
+        residentialExposure: "unknown",
+        hazardousCargoPermitted: null,
+        explanation: "Google Maps route geometry does not verify vehicle restrictions, road width, condition, or hazardous-cargo access.",
+      },
     };
   });
-  const recommended = [...options].sort((a, b) => a.score - b.score)[0]!;
+  const carriesHazardousCargo = vehicle.vehicleType === "fuel-truck";
+  const recommended = carriesHazardousCargo
+    ? undefined
+    : [...options].sort((a, b) => a.score - b.score)[0];
   return {
     options,
-    recommendedRouteId: recommended.id,
-    recommendedReason:
-      "Lowest combined Google Maps travel-time and modeled fuel score; road suitability is unverified.",
+    recommendedRouteId: recommended?.id ?? "",
+    recommendedReason: carriesHazardousCargo
+      ? "No route is approved for hazardous cargo because authority restrictions and route-specific access data are not connected."
+      : "Lowest combined Google Maps travel-time and modeled fuel score; road suitability is unverified.",
   };
 }
 
-export const signalRecommendation = (density: string, vehiclesPerMinute: number) => {
+export const signalDemoPolicy = {
+  minimumGreenSeconds: 10,
+  maximumGreenSeconds: 60,
+  yellowSeconds: 3,
+  allRedSeconds: 2,
+  pedestrianWalkSeconds: 7,
+  pedestrianClearanceSeconds: 8,
+} as const;
+
+export function recommendedIncidentResponseCategory(eventType: string):
+  "traffic-authority" | "ambulance" | "fire-service" | "road-maintenance" {
+  if (eventType === "medical-emergency") return "ambulance";
+  if (eventType === "fire") return "fire-service";
+  if (eventType === "road-hazard") return "road-maintenance";
+  return "traffic-authority";
+}
+
+export const DRIVER_WARNING_COOLDOWN_SECONDS = 30;
+
+export function assessSpeedWarning(speedKph: number, thresholdKph: number) {
+  const exceedsThreshold = speedKph > thresholdKph;
+  return {
+    exceedsThreshold,
+    severity: exceedsThreshold && speedKph - thresholdKph >= 20 ? "high" as const : exceedsThreshold ? "moderate" as const : "low" as const,
+    message: exceedsThreshold
+      ? `Simulation: speed is ${Math.round(speedKph - thresholdKph)} km/h above the configured ${thresholdKph} km/h threshold.`
+      : `Simulation: speed is at or below the configured ${thresholdKph} km/h threshold.`,
+    cooldownSeconds: DRIVER_WARNING_COOLDOWN_SECONDS,
+  };
+}
+
+export function assessRoadImpact(impactG: number, thresholdG: number) {
+  const candidate = impactG >= thresholdG;
+  return {
+    candidate,
+    severity: impactG >= thresholdG * 1.75 ? "high" as const : candidate ? "moderate" as const : "low" as const,
+    classification: candidate
+      ? "possible-road-impact" as const
+      : "below-demo-threshold" as const,
+    duplicateWindowSeconds: 60,
+    notice: candidate
+      ? "Potential impact candidate only; an acceleration spike is not proof of a pothole or road defect."
+      : "No candidate report generated because the sample is below the configured demonstration threshold.",
+  };
+}
+
+export const buildSignalSafetyPlan = (density: string, vehiclesPerMinute: number) => {
   const baseSeconds = density === "severe" ? 65 : density === "high" ? 52 : density === "moderate" ? 38 : 22;
   const demandFactor = Math.max(0.8, Math.min(1.2, vehiclesPerMinute / 50));
-  const suggestedGreenSeconds = Math.round(baseSeconds * demandFactor);
+  const currentGreenSeconds = 30;
+  const pedestrianMinimum = signalDemoPolicy.pedestrianWalkSeconds + signalDemoPolicy.pedestrianClearanceSeconds;
+  const suggestedGreenSeconds = Math.min(
+    signalDemoPolicy.maximumGreenSeconds,
+    Math.max(
+      signalDemoPolicy.minimumGreenSeconds,
+      pedestrianMinimum,
+      Math.round(baseSeconds * demandFactor),
+    ),
+  );
+  const phaseDurations = [
+    ["vehicle-green", suggestedGreenSeconds],
+    ["yellow-transition", signalDemoPolicy.yellowSeconds],
+    ["all-red-clearance", signalDemoPolicy.allRedSeconds],
+    ["pedestrian-walk", signalDemoPolicy.pedestrianWalkSeconds],
+    ["pedestrian-clearance", signalDemoPolicy.pedestrianClearanceSeconds],
+  ] as const;
+  let phaseCursor = 0;
+  const phaseSchedule = phaseDurations.map(([phase, durationSeconds]) => {
+    const interval = {
+      phase,
+      startSecond: phaseCursor,
+      durationSeconds,
+      endSecond: phaseCursor + durationSeconds,
+    };
+    phaseCursor = interval.endSecond;
+    return interval;
+  });
+  const conflictCheckPassed = phaseSchedule.every((interval, index) =>
+    interval.durationSeconds > 0 &&
+    (index === 0 || interval.startSecond >= phaseSchedule[index - 1]!.endSecond),
+  );
+  const status =
+    suggestedGreenSeconds >= signalDemoPolicy.minimumGreenSeconds &&
+    suggestedGreenSeconds <= signalDemoPolicy.maximumGreenSeconds &&
+    suggestedGreenSeconds >= pedestrianMinimum &&
+    conflictCheckPassed
+      ? "valid-recommendation" as const
+      : "rejected" as const;
   return {
+    queueEstimateVehicles: round(
+      vehiclesPerMinute * ({ low: 0.08, moderate: 0.16, high: 0.28, severe: 0.4 }[density as "low" | "moderate" | "high" | "severe"] ?? 0.16),
+      1,
+    ),
+    signalSafetyPlan: {
+      status,
+      currentGreenSeconds,
+      recommendedGreenSeconds: suggestedGreenSeconds,
+      minimumGreenSeconds: signalDemoPolicy.minimumGreenSeconds,
+      maximumGreenSeconds: signalDemoPolicy.maximumGreenSeconds,
+      yellowSeconds: signalDemoPolicy.yellowSeconds,
+      allRedSeconds: signalDemoPolicy.allRedSeconds,
+      pedestrianWalkSeconds: signalDemoPolicy.pedestrianWalkSeconds,
+      pedestrianClearanceSeconds: signalDemoPolicy.pedestrianClearanceSeconds,
+      conflictCheckPassed,
+      humanApprovalRequired: true,
+      source: "demonstration-configuration" as const,
+      phaseSchedule,
+    },
     suggestedGreenSeconds,
-    recommendation: `Simulation only: ${vehiclesPerMinute} vehicles/minute and ${density} density suggest up to ${suggestedGreenSeconds} seconds of green time for the observed approach. This is not a control command.`,
+    recommendation: `Simulation only: ${vehiclesPerMinute} vehicles/minute and ${density} density estimate a queue of about ${round(vehiclesPerMinute * ({ low: 0.08, moderate: 0.16, high: 0.28, severe: 0.4 }[density as "low" | "moderate" | "high" | "severe"] ?? 0.16), 1)} vehicles and suggest ${suggestedGreenSeconds} seconds of green for the observed approach. Demo bounds: ${signalDemoPolicy.minimumGreenSeconds}–${signalDemoPolicy.maximumGreenSeconds}s green, ${signalDemoPolicy.yellowSeconds}s yellow, ${signalDemoPolicy.allRedSeconds}s all-red, with a ${pedestrianMinimum}s pedestrian minimum. The sample phase schedule is checked for temporal overlap only. Human approval is required; no controller is connected.`,
   };
 };
+
+export const signalRecommendation = buildSignalSafetyPlan;
 
 export const calculateMaintenancePriority = (severity: string, observations: number): string => {
   if (severity === "high" && observations >= 3) return "urgent";
