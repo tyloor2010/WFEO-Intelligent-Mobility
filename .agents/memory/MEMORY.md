@@ -1,0 +1,1 @@
+- [WFEO homepage fidelity](wfeo-homepage-fidelity.md) — Keep future edits faithful to the supplied composition; do not reinterpret it as a generic landing page.

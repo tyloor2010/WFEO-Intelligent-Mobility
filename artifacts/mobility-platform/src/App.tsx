@@ -4,7 +4,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import roadwayImage from './assets/urban-roadway.jpg';
+import roadwayImage from './assets/roadway-composition.jpg';
 import {
   Route,
   Switch,
@@ -48,7 +48,6 @@ function Home() {
         <div className="nav-inner">
           <a className="brand" href="#top" aria-label="WFEO Intelligent Mobility Platform home" data-testid="link-brand" onClick={closeMenu}>
             <span className="brand-symbol" aria-hidden="true" />
-            <span>WFEO / MOBILITY</span>
           </a>
           <button
             className="menu-toggle"
@@ -72,10 +71,10 @@ function Home() {
 
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
-          <div className="eyebrow">WFEO · Intelligent mobility</div>
           <h1 id="hero-title">
             <span>Moving cities</span>
-            <span>toward a smarter</span>
+            <span>toward a</span>
+            <span>smarter</span>
             <span>future</span>
           </h1>
           <p>Connecting transportation, road intelligence, and sustainable mobility through one integrated system.</p>
@@ -84,8 +83,6 @@ function Home() {
           </a>
         </div>
         <img className="hero-image" src={roadwayImage} alt="Elevated monochrome view of city streets and moving vehicles" />
-        <div className="hero-index">An integrated mobility vision</div>
-        <div className="hero-scroll" aria-hidden="true">Scroll to explore</div>
       </section>
 
       <div className="content">
