@@ -75,8 +75,10 @@ import {
   calculateMaintenancePriority,
   signalRecommendation,
 } from "../lib/mobility-calculations";
+import { auditMobilityWrite, requireSignedInDemoWrite } from "../middlewares/mobilityAccess";
 
 const router: IRouter = Router();
+router.use(requireSignedInDemoWrite, auditMobilityWrite);
 
 const densityScore: Record<string, number> = { low: 20, moderate: 45, high: 72, severe: 92 };
 const severityToNotification: Record<string, string> = { low: "info", moderate: "warning", high: "warning", critical: "urgent" };
