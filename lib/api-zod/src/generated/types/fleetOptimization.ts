@@ -5,6 +5,7 @@
  * WFEO Intelligent Mobility Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { FleetOptimizationProviderStatus } from './fleetOptimizationProviderStatus';
 import type { FleetOptimizationSource } from './fleetOptimizationSource';
 import type { FleetRoute } from './fleetRoute';
 
@@ -20,4 +21,6 @@ export interface FleetOptimization {
   assumptions: string;
   createdAt: Date;
   source: FleetOptimizationSource;
+  providerStatus: FleetOptimizationProviderStatus;
+  providerNotice: string;
 }

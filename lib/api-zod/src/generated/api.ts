@@ -68,12 +68,29 @@ export const ListJourneysResponseItem = zod.object({
   "costEstimate": zod.number().describe('Unitless demonstration estimate, not a local fare or currency.'),
   "emissionsKg": zod.number(),
   "transfers": zod.int(),
-  "explanation": zod.string()
+  "explanation": zod.string(),
+  "source": zod.enum(['google-maps', 'simulated']),
+  "distanceSource": zod.enum(['google-maps', 'modeled']),
+  "durationSource": zod.enum(['google-maps', 'modeled']),
+  "costSource": zod.enum(['modeled']),
+  "emissionsSource": zod.enum(['modeled']),
+  "transfersSource": zod.enum(['modeled']),
+  "nearbyContext": zod.array(zod.object({
+  "id": zod.int(),
+  "kind": zod.enum(['traffic', 'road-report']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "source": zod.enum(['simulated', 'user-report']),
+  "distanceMeters": zod.number(),
+  "influencesScore": zod.boolean()
+}))
 })),
   "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
-  "source": zod.enum(['simulated'])
+  "source": zod.enum(['google-maps', 'mixed', 'simulated']),
+  "providerStatus": zod.enum(['available', 'partial', 'unavailable', 'not-refreshed']),
+  "providerNotice": zod.string()
 })
 export const ListJourneysResponse = zod.array(ListJourneysResponseItem)
 
@@ -111,12 +128,29 @@ export const PlanJourneyResponse = zod.object({
   "costEstimate": zod.number().describe('Unitless demonstration estimate, not a local fare or currency.'),
   "emissionsKg": zod.number(),
   "transfers": zod.int(),
-  "explanation": zod.string()
+  "explanation": zod.string(),
+  "source": zod.enum(['google-maps', 'simulated']),
+  "distanceSource": zod.enum(['google-maps', 'modeled']),
+  "durationSource": zod.enum(['google-maps', 'modeled']),
+  "costSource": zod.enum(['modeled']),
+  "emissionsSource": zod.enum(['modeled']),
+  "transfersSource": zod.enum(['modeled']),
+  "nearbyContext": zod.array(zod.object({
+  "id": zod.int(),
+  "kind": zod.enum(['traffic', 'road-report']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "source": zod.enum(['simulated', 'user-report']),
+  "distanceMeters": zod.number(),
+  "influencesScore": zod.boolean()
+}))
 })),
   "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
-  "source": zod.enum(['simulated'])
+  "source": zod.enum(['google-maps', 'mixed', 'simulated']),
+  "providerStatus": zod.enum(['available', 'partial', 'unavailable', 'not-refreshed']),
+  "providerNotice": zod.string()
 })
 
 
@@ -148,12 +182,29 @@ export const UpdateJourneyResponse = zod.object({
   "costEstimate": zod.number().describe('Unitless demonstration estimate, not a local fare or currency.'),
   "emissionsKg": zod.number(),
   "transfers": zod.int(),
-  "explanation": zod.string()
+  "explanation": zod.string(),
+  "source": zod.enum(['google-maps', 'simulated']),
+  "distanceSource": zod.enum(['google-maps', 'modeled']),
+  "durationSource": zod.enum(['google-maps', 'modeled']),
+  "costSource": zod.enum(['modeled']),
+  "emissionsSource": zod.enum(['modeled']),
+  "transfersSource": zod.enum(['modeled']),
+  "nearbyContext": zod.array(zod.object({
+  "id": zod.int(),
+  "kind": zod.enum(['traffic', 'road-report']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "source": zod.enum(['simulated', 'user-report']),
+  "distanceMeters": zod.number(),
+  "influencesScore": zod.boolean()
+}))
 })),
   "selectedRouteId": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
-  "source": zod.enum(['simulated'])
+  "source": zod.enum(['google-maps', 'mixed', 'simulated']),
+  "providerStatus": zod.enum(['available', 'partial', 'unavailable', 'not-refreshed']),
+  "providerNotice": zod.string()
 })
 
 
@@ -622,14 +673,30 @@ export const ListFleetOperationsResponseItem = zod.object({
   "roadSuitability": zod.enum(['suitable', 'caution', 'unsuitable']),
   "restrictions": zod.array(zod.string()),
   "score": zod.number(),
-  "explanation": zod.string()
+  "explanation": zod.string(),
+  "source": zod.enum(['google-maps', 'simulated']),
+  "distanceSource": zod.enum(['google-maps', 'modeled']),
+  "durationSource": zod.enum(['google-maps', 'modeled']),
+  "fuelSource": zod.enum(['modeled']),
+  "roadSuitabilitySource": zod.enum(['unverified']),
+  "nearbyContext": zod.array(zod.object({
+  "id": zod.int(),
+  "kind": zod.enum(['traffic', 'road-report']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "source": zod.enum(['simulated', 'user-report']),
+  "distanceMeters": zod.number(),
+  "influencesScore": zod.boolean()
+}))
 })),
   "recommendedRouteId": zod.string(),
   "selectedRouteId": zod.string(),
   "recommendedReason": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
-  "source": zod.enum(['simulated'])
+  "source": zod.enum(['google-maps', 'mixed', 'simulated']),
+  "providerStatus": zod.enum(['available', 'partial', 'unavailable', 'not-refreshed']),
+  "providerNotice": zod.string()
 })
 export const ListFleetOperationsResponse = zod.array(ListFleetOperationsResponseItem)
 
@@ -662,14 +729,30 @@ export const UpdateFleetOperationResponse = zod.object({
   "roadSuitability": zod.enum(['suitable', 'caution', 'unsuitable']),
   "restrictions": zod.array(zod.string()),
   "score": zod.number(),
-  "explanation": zod.string()
+  "explanation": zod.string(),
+  "source": zod.enum(['google-maps', 'simulated']),
+  "distanceSource": zod.enum(['google-maps', 'modeled']),
+  "durationSource": zod.enum(['google-maps', 'modeled']),
+  "fuelSource": zod.enum(['modeled']),
+  "roadSuitabilitySource": zod.enum(['unverified']),
+  "nearbyContext": zod.array(zod.object({
+  "id": zod.int(),
+  "kind": zod.enum(['traffic', 'road-report']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "source": zod.enum(['simulated', 'user-report']),
+  "distanceMeters": zod.number(),
+  "influencesScore": zod.boolean()
+}))
 })),
   "recommendedRouteId": zod.string(),
   "selectedRouteId": zod.string(),
   "recommendedReason": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
-  "source": zod.enum(['simulated'])
+  "source": zod.enum(['google-maps', 'mixed', 'simulated']),
+  "providerStatus": zod.enum(['available', 'partial', 'unavailable', 'not-refreshed']),
+  "providerNotice": zod.string()
 })
 
 
@@ -704,14 +787,30 @@ export const OptimizeFleetRouteResponse = zod.object({
   "roadSuitability": zod.enum(['suitable', 'caution', 'unsuitable']),
   "restrictions": zod.array(zod.string()),
   "score": zod.number(),
-  "explanation": zod.string()
+  "explanation": zod.string(),
+  "source": zod.enum(['google-maps', 'simulated']),
+  "distanceSource": zod.enum(['google-maps', 'modeled']),
+  "durationSource": zod.enum(['google-maps', 'modeled']),
+  "fuelSource": zod.enum(['modeled']),
+  "roadSuitabilitySource": zod.enum(['unverified']),
+  "nearbyContext": zod.array(zod.object({
+  "id": zod.int(),
+  "kind": zod.enum(['traffic', 'road-report']),
+  "label": zod.string(),
+  "detail": zod.string(),
+  "source": zod.enum(['simulated', 'user-report']),
+  "distanceMeters": zod.number(),
+  "influencesScore": zod.boolean()
+}))
 })),
   "recommendedRouteId": zod.string(),
   "selectedRouteId": zod.string(),
   "recommendedReason": zod.string(),
   "assumptions": zod.string(),
   "createdAt": zod.coerce.date(),
-  "source": zod.enum(['simulated'])
+  "source": zod.enum(['google-maps', 'mixed', 'simulated']),
+  "providerStatus": zod.enum(['available', 'partial', 'unavailable', 'not-refreshed']),
+  "providerNotice": zod.string()
 })
 
 

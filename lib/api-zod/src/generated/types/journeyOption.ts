@@ -5,6 +5,13 @@
  * WFEO Intelligent Mobility Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { JourneyOptionCostSource } from './journeyOptionCostSource';
+import type { JourneyOptionDistanceSource } from './journeyOptionDistanceSource';
+import type { JourneyOptionDurationSource } from './journeyOptionDurationSource';
+import type { JourneyOptionEmissionsSource } from './journeyOptionEmissionsSource';
+import type { JourneyOptionSource } from './journeyOptionSource';
+import type { JourneyOptionTransfersSource } from './journeyOptionTransfersSource';
+import type { RouteContextNotice } from './routeContextNotice';
 
 export interface JourneyOption {
   id: string;
@@ -17,4 +24,11 @@ export interface JourneyOption {
   emissionsKg: number;
   transfers: number;
   explanation: string;
+  source: JourneyOptionSource;
+  distanceSource: JourneyOptionDistanceSource;
+  durationSource: JourneyOptionDurationSource;
+  costSource: JourneyOptionCostSource;
+  emissionsSource: JourneyOptionEmissionsSource;
+  transfersSource: JourneyOptionTransfersSource;
+  nearbyContext: RouteContextNotice[];
 }

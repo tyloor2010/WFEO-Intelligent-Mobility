@@ -87,6 +87,7 @@ const Dashboard = lazy(() => import('@/pages/platform-pages').then(({ Dashboard 
 const PublicPage = lazy(() => import('@/pages/platform-pages').then(({ PublicPage }) => ({ default: PublicPage })));
 const Workbench = lazy(() => import('@/pages/platform-pages').then(({ Workbench }) => ({ default: Workbench })));
 const TeamPage = lazy(() => import('@/pages/team-page').then(({ TeamPage }) => ({ default: TeamPage })));
+const LegalPage = lazy(() => import('@/pages/legal-pages').then(({ LegalPage }) => ({ default: LegalPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -238,7 +239,7 @@ function Home() {
       </div>
       <footer className="footer">
         <a href="#top" data-testid="link-footer-home">WFEO / Intelligent Mobility</a>
-        <span><a href="/about">About</a> · <a href="/platform">Platform</a> · <a href="/team">Team</a> · <a href="/dashboard">Operations</a></span>
+        <span><a href="/about">About</a> · <a href="/platform">Platform</a> · <a href="/team">Team</a> · <a href="/dashboard">Operations</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
       </footer>
     </main>
   );
@@ -265,6 +266,8 @@ function Router() {
         <Route path="/future">{() => <PublicPage path="/future" />}</Route>
         <Route path="/contact">{() => <PublicPage path="/contact" />}</Route>
         <Route path="/team" component={TeamPage} />
+        <Route path="/privacy">{() => <LegalPage kind="privacy" />}</Route>
+        <Route path="/terms">{() => <LegalPage kind="terms" />}</Route>
         <Route path="/prototype">{() => <Workbench module="prototype" />}</Route>
         <Route path="/prototype/journey-planner">{() => <Workbench module="journey" />}</Route>
         <Route path="/prototype/traffic">{() => <Workbench module="traffic" />}</Route>

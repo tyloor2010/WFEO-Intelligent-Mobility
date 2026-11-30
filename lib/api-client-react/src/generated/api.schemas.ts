@@ -87,6 +87,77 @@ export interface JourneyInput {
   accessibilityRequired?: boolean;
 }
 
+export type RouteContextNoticeKind = typeof RouteContextNoticeKind[keyof typeof RouteContextNoticeKind];
+
+
+export const RouteContextNoticeKind = {
+  traffic: 'traffic',
+  'road-report': 'road-report',
+} as const;
+
+export type RouteContextNoticeSource = typeof RouteContextNoticeSource[keyof typeof RouteContextNoticeSource];
+
+
+export const RouteContextNoticeSource = {
+  simulated: 'simulated',
+  'user-report': 'user-report',
+} as const;
+
+export interface RouteContextNotice {
+  id: number;
+  kind: RouteContextNoticeKind;
+  label: string;
+  detail: string;
+  source: RouteContextNoticeSource;
+  distanceMeters: number;
+  influencesScore: boolean;
+}
+
+export type JourneyOptionSource = typeof JourneyOptionSource[keyof typeof JourneyOptionSource];
+
+
+export const JourneyOptionSource = {
+  'google-maps': 'google-maps',
+  simulated: 'simulated',
+} as const;
+
+export type JourneyOptionDistanceSource = typeof JourneyOptionDistanceSource[keyof typeof JourneyOptionDistanceSource];
+
+
+export const JourneyOptionDistanceSource = {
+  'google-maps': 'google-maps',
+  modeled: 'modeled',
+} as const;
+
+export type JourneyOptionDurationSource = typeof JourneyOptionDurationSource[keyof typeof JourneyOptionDurationSource];
+
+
+export const JourneyOptionDurationSource = {
+  'google-maps': 'google-maps',
+  modeled: 'modeled',
+} as const;
+
+export type JourneyOptionCostSource = typeof JourneyOptionCostSource[keyof typeof JourneyOptionCostSource];
+
+
+export const JourneyOptionCostSource = {
+  modeled: 'modeled',
+} as const;
+
+export type JourneyOptionEmissionsSource = typeof JourneyOptionEmissionsSource[keyof typeof JourneyOptionEmissionsSource];
+
+
+export const JourneyOptionEmissionsSource = {
+  modeled: 'modeled',
+} as const;
+
+export type JourneyOptionTransfersSource = typeof JourneyOptionTransfersSource[keyof typeof JourneyOptionTransfersSource];
+
+
+export const JourneyOptionTransfersSource = {
+  modeled: 'modeled',
+} as const;
+
 export interface JourneyOption {
   id: string;
   label: string;
@@ -98,13 +169,32 @@ export interface JourneyOption {
   emissionsKg: number;
   transfers: number;
   explanation: string;
+  source: JourneyOptionSource;
+  distanceSource: JourneyOptionDistanceSource;
+  durationSource: JourneyOptionDurationSource;
+  costSource: JourneyOptionCostSource;
+  emissionsSource: JourneyOptionEmissionsSource;
+  transfersSource: JourneyOptionTransfersSource;
+  nearbyContext: RouteContextNotice[];
 }
 
 export type JourneyPlanSource = typeof JourneyPlanSource[keyof typeof JourneyPlanSource];
 
 
 export const JourneyPlanSource = {
+  'google-maps': 'google-maps',
+  mixed: 'mixed',
   simulated: 'simulated',
+} as const;
+
+export type JourneyPlanProviderStatus = typeof JourneyPlanProviderStatus[keyof typeof JourneyPlanProviderStatus];
+
+
+export const JourneyPlanProviderStatus = {
+  available: 'available',
+  partial: 'partial',
+  unavailable: 'unavailable',
+  'not-refreshed': 'not-refreshed',
 } as const;
 
 export interface JourneyPlan {
@@ -117,6 +207,8 @@ export interface JourneyPlan {
   assumptions: string;
   createdAt: string;
   source: JourneyPlanSource;
+  providerStatus: JourneyPlanProviderStatus;
+  providerNotice: string;
 }
 
 export interface JourneyUpdate {
@@ -634,6 +726,44 @@ export const FleetRouteRoadSuitability = {
   unsuitable: 'unsuitable',
 } as const;
 
+export type FleetRouteSource = typeof FleetRouteSource[keyof typeof FleetRouteSource];
+
+
+export const FleetRouteSource = {
+  'google-maps': 'google-maps',
+  simulated: 'simulated',
+} as const;
+
+export type FleetRouteDistanceSource = typeof FleetRouteDistanceSource[keyof typeof FleetRouteDistanceSource];
+
+
+export const FleetRouteDistanceSource = {
+  'google-maps': 'google-maps',
+  modeled: 'modeled',
+} as const;
+
+export type FleetRouteDurationSource = typeof FleetRouteDurationSource[keyof typeof FleetRouteDurationSource];
+
+
+export const FleetRouteDurationSource = {
+  'google-maps': 'google-maps',
+  modeled: 'modeled',
+} as const;
+
+export type FleetRouteFuelSource = typeof FleetRouteFuelSource[keyof typeof FleetRouteFuelSource];
+
+
+export const FleetRouteFuelSource = {
+  modeled: 'modeled',
+} as const;
+
+export type FleetRouteRoadSuitabilitySource = typeof FleetRouteRoadSuitabilitySource[keyof typeof FleetRouteRoadSuitabilitySource];
+
+
+export const FleetRouteRoadSuitabilitySource = {
+  unverified: 'unverified',
+} as const;
+
 export interface FleetRoute {
   id: string;
   label: string;
@@ -644,13 +774,31 @@ export interface FleetRoute {
   restrictions: string[];
   score: number;
   explanation: string;
+  source: FleetRouteSource;
+  distanceSource: FleetRouteDistanceSource;
+  durationSource: FleetRouteDurationSource;
+  fuelSource: FleetRouteFuelSource;
+  roadSuitabilitySource: FleetRouteRoadSuitabilitySource;
+  nearbyContext: RouteContextNotice[];
 }
 
 export type FleetOptimizationSource = typeof FleetOptimizationSource[keyof typeof FleetOptimizationSource];
 
 
 export const FleetOptimizationSource = {
+  'google-maps': 'google-maps',
+  mixed: 'mixed',
   simulated: 'simulated',
+} as const;
+
+export type FleetOptimizationProviderStatus = typeof FleetOptimizationProviderStatus[keyof typeof FleetOptimizationProviderStatus];
+
+
+export const FleetOptimizationProviderStatus = {
+  available: 'available',
+  partial: 'partial',
+  unavailable: 'unavailable',
+  'not-refreshed': 'not-refreshed',
 } as const;
 
 export interface FleetOptimization {
@@ -665,6 +813,8 @@ export interface FleetOptimization {
   assumptions: string;
   createdAt: string;
   source: FleetOptimizationSource;
+  providerStatus: FleetOptimizationProviderStatus;
+  providerNotice: string;
 }
 
 export interface FleetOperationUpdate {

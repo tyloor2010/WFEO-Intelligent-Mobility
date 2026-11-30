@@ -5,7 +5,13 @@
  * WFEO Intelligent Mobility Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { FleetRouteDistanceSource } from './fleetRouteDistanceSource';
+import type { FleetRouteDurationSource } from './fleetRouteDurationSource';
+import type { FleetRouteFuelSource } from './fleetRouteFuelSource';
 import type { FleetRouteRoadSuitability } from './fleetRouteRoadSuitability';
+import type { FleetRouteRoadSuitabilitySource } from './fleetRouteRoadSuitabilitySource';
+import type { FleetRouteSource } from './fleetRouteSource';
+import type { RouteContextNotice } from './routeContextNotice';
 
 export interface FleetRoute {
   id: string;
@@ -17,4 +23,10 @@ export interface FleetRoute {
   restrictions: string[];
   score: number;
   explanation: string;
+  source: FleetRouteSource;
+  distanceSource: FleetRouteDistanceSource;
+  durationSource: FleetRouteDurationSource;
+  fuelSource: FleetRouteFuelSource;
+  roadSuitabilitySource: FleetRouteRoadSuitabilitySource;
+  nearbyContext: RouteContextNotice[];
 }
