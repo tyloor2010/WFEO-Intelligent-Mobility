@@ -134,8 +134,8 @@ function OperationsMap({ points }: { points: MapPoint[] }) {
       map.fitBounds(L.latLngBounds(mapPoints.map((point) => [point.lat, point.lng])), { padding: [28, 28], maxZoom: 13 });
     }
     const resize = () => map.invalidateSize();
-    window.setTimeout(resize, 100);
-    return () => { map.remove(); };
+    const resizeTimer = window.setTimeout(resize, 100);
+    return () => { window.clearTimeout(resizeTimer); map.remove(); };
   }, [pointsKey, layers]);
   return <><div className="map-frame" ref={hostRef} aria-label="Interactive OpenStreetMap. Pan and zoom; select a sample data marker."/><div className="map-legend">
     {([["traffic","Traffic observation"],["incident","Incident"],["road","Road report"]] as const).map(([key,label])=><button className="map-layer-toggle" key={key} type="button" aria-pressed={layers[key]} onClick={()=>setLayers(current=>({...current,[key]:!current[key]}))} data-testid={`button-map-layer-${key}`}><span className={`map-key ${key}`}/>{label}</button>)}
@@ -172,8 +172,8 @@ function RoutePreviewMap({ from, to, routes }: { from: MapCoordinate; to: MapCoo
         .addTo(map);
     });
     map.fitBounds(L.latLngBounds([start, end]), { padding: [32, 32], maxZoom: 14 });
-    window.setTimeout(() => map.invalidateSize(), 100);
-    return () => { map.remove(); };
+    const resizeTimer = window.setTimeout(() => map.invalidateSize(), 100);
+    return () => { window.clearTimeout(resizeTimer); map.remove(); };
   }, [from.latitude, from.longitude, routesKey, to.latitude, to.longitude]);
   return <><div className="map-frame" ref={hostRef} aria-label="Interactive route preview map. Pan and zoom; lines are illustrative straight-line scenarios, not turn-by-turn road routes."/><div className="map-legend">{routes.map(route=><span className="route-key" key={route.label} style={{"--legend-color":route.color} as CSSProperties}>{route.label}</span>)}</div><p className="map-caption">OpenStreetMap base · straight-line overlays are illustrative scenarios between sample coordinates, not road geometry, navigation, or verified route suitability.</p></>;
 }

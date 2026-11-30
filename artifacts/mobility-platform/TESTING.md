@@ -2,6 +2,30 @@
 
 **Date:** 2026-11-30
 
+## Repeatable browser regression suite
+
+The persistent Chromium suite covers the six module workflows (journey planning, traffic observations, incident review, driver sessions/events, road reports, and fleet comparisons) plus dashboard filters, refresh, CSV export, print, theme, and map-layer toggles. It also checks phone-width layouts, an empty activity state, and a failed road-report request.
+
+### Run it
+
+Start the development API and web workflows, then run:
+
+```sh
+pnpm --filter @workspace/scripts run test:mobility-browser
+```
+
+The defaults target the local development web app at `http://localhost:22817` and API at `http://localhost:8080/api`. Override them only with local development URLs:
+
+```sh
+WFEO_TEST_WEB_URL=http://localhost:22817 \
+WFEO_TEST_API_URL=http://localhost:8080/api \
+pnpm --filter @workspace/scripts run test:mobility-browser
+```
+
+The test runner rejects non-loopback hosts, HTTPS targets, API URLs outside `/api`, and `NODE_ENV=production`. It uses the local Chromium executable at `/repl/tools/bin/chromium` by default; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if Chromium is installed elsewhere. Each run creates uniquely labeled demonstration records in the development database, including a completed driver session. Records are not deleted. Never point the development API at a production database.
+
+## Previous verification report
+
 ## Results
 
 - `pnpm -w run typecheck` — passed across the workspace.
