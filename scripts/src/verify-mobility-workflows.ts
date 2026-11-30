@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { chromium, type Page, type Route } from "playwright-core";
+import { chromium, type BrowserContext, type Page, type Route } from "playwright-core";
 
 const webBase = new URL(process.env.WFEO_TEST_WEB_URL ?? "http://localhost:22817");
 const apiBase = new URL(process.env.WFEO_TEST_API_URL ?? "http://localhost:8080/api");
@@ -22,6 +22,16 @@ const apiOrigin = apiBase.origin;
 const apiPrefix = apiBase.pathname.replace(/\/$/, "");
 const runId = new Date().toISOString().replace(/[-:.TZ]/g, "");
 const tag = `E2E-${runId}`;
+const origin = `${tag} journey origin`;
+const destination = `${tag} journey destination`;
+const intersection = `${tag} traffic intersection`;
+const incidentLocation = `${tag} incident location`;
+const sessionLabel = `${tag} driving session`;
+const driverLocation = `${tag} driver event`;
+const roadLocation = `${tag} road report`;
+const vehicleName = `${tag} delivery van`;
+const fleetOrigin = `${tag} fleet depot`;
+const fleetDestination = `${tag} fleet destination`;
 let assertions = 0;
 
 function check(condition: unknown, message: string): asserts condition {
@@ -30,7 +40,7 @@ function check(condition: unknown, message: string): asserts condition {
 }
 
 async function waitForText(page: Page, text: string): Promise<void> {
-  await page.getByText(text, { exact: false }).first().waitFor({ state: "visible", timeout: 20_000 });
+  await page.getByText(text, { exact: false }).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 20_000 });
   assertions += 1;
 }
 
@@ -74,6 +84,109 @@ async function checkPhoneLayout(page: Page, path: string): Promise<void> {
   }
 }
 
+async function checkModuleReadRecovery(
+  context: BrowserContext,
+  options: { path: string; apiPath: string; expectedRecord: string; errorText: string; recoveredBody?: unknown },
+): Promise<void> {
+  const page = await context.newPage();
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  let apiRecovered = false;
+  let failedRequests = 0;
+  let recoveredRequests = 0;
+  await page.route("**/api/**", proxyApiRequest);
+  await page.route(`**/api${options.apiPath}`, async (route) => {
+    if (!apiRecovered) {
+      failedRequests += 1;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Test-only unavailable response" }),
+      });
+      return;
+    }
+    recoveredRequests += 1;
+    if (options.recoveredBody !== undefined) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(options.recoveredBody),
+      });
+      return;
+    }
+    await proxyApiRequest(route);
+  });
+
+  await openPage(page, options.path);
+  const alert = page.getByRole("alert").filter({ hasText: options.errorText });
+  await alert.waitFor({ state: "visible", timeout: 20_000 });
+  check(failedRequests > 0, `${options.apiPath} should be mocked unavailable before recovery.`);
+
+  apiRecovered = true;
+  await page.getByTestId("button-refresh-module").click();
+  await waitForText(page, options.expectedRecord);
+  check(recoveredRequests > 0, `${options.apiPath} should be requested again after refresh.`);
+  await page.close();
+}
+
+const moduleReadRecoveryCases = [
+  {
+    path: "/prototype/journey-planner",
+    apiPath: "/journeys",
+    expectedRecord: origin,
+    errorText: "Records could not be loaded",
+    recoveredBody: [{ id: 910001, origin, destination, options: [], selectedRouteId: "", assumptions: "Mock recovery", preference: "balanced", source: "simulated", createdAt: new Date().toISOString() }],
+  },
+  {
+    path: "/prototype/traffic",
+    apiPath: "/traffic",
+    expectedRecord: intersection,
+    errorText: "Traffic snapshot unavailable",
+    recoveredBody: { mode: "demonstration", label: "Mock recovery", congestionLevel: "moderate", averageSpeedKph: 30, vehicleCounts: { cars: 1, taxis: 0, buses: 0, trucks: 0, motorcycles: 0 }, observations: [{ id: 910002, intersection, latitude: 30.0444, longitude: 31.2357, density: "moderate", vehiclesPerMinute: 12, suggestedGreenSeconds: 20, recommendation: "Mock recovery", source: "simulated", createdAt: new Date().toISOString() }], trend: [] },
+  },
+  {
+    path: "/prototype/incidents",
+    apiPath: "/incidents",
+    expectedRecord: incidentLocation,
+    errorText: "Records could not be loaded",
+    recoveredBody: [{ id: 910003, eventType: "road-hazard", location: incidentLocation, latitude: 30.0444, longitude: 31.2357, severity: "moderate", responseCategory: "road-maintenance", recommendedResponse: "Review", description: "Mock incident recovery", status: "new", verificationStatus: "unverified", source: "simulated", detectedAt: new Date().toISOString() }],
+  },
+  {
+    path: "/prototype/driver-safety",
+    apiPath: "/driver-events",
+    expectedRecord: driverLocation,
+    errorText: "Records could not be loaded",
+    recoveredBody: [{ id: 910004, eventType: "sudden-braking", location: driverLocation, severity: "moderate", speedKph: null, sessionId: null, source: "simulated", occurredAt: new Date().toISOString() }],
+  },
+  {
+    path: "/prototype/driver-safety",
+    apiPath: "/driver-sessions",
+    expectedRecord: sessionLabel,
+    errorText: "Driving session status could not be loaded",
+    recoveredBody: [{ id: 910005, label: sessionLabel, status: "completed", startedAt: new Date().toISOString(), endedAt: new Date().toISOString(), eventCount: 0 }],
+  },
+  {
+    path: "/prototype/road-conditions",
+    apiPath: "/road-reports",
+    expectedRecord: roadLocation,
+    errorText: "Road report map unavailable",
+    recoveredBody: [{ id: 910006, issueType: "pothole", location: roadLocation, latitude: 30.0444, longitude: 31.2357, severity: "moderate", supportingObservations: 0, maintenancePriority: "normal", maintenanceStatus: "reported", verificationStatus: "unverified", source: "simulated", reportedAt: new Date().toISOString() }],
+  },
+  {
+    path: "/prototype/fleet",
+    apiPath: "/vehicles",
+    expectedRecord: vehicleName,
+    errorText: "Records could not be loaded",
+    recoveredBody: [{ id: 910007, name: vehicleName, vehicleType: "delivery-van", cargoWeightKg: 125, fuelLitersPer100Km: 9.5, source: "simulated", addedAt: new Date().toISOString() }],
+  },
+  {
+    path: "/prototype/fleet",
+    apiPath: "/fleet/operations",
+    expectedRecord: fleetOrigin,
+    errorText: "Records could not be loaded",
+    recoveredBody: [{ id: 910008, origin: fleetOrigin, destination: fleetDestination, options: [], selectedRouteId: "", recommendedRouteId: "", recommendedReason: "Mock recovery", assumptions: "Mock recovery", source: "simulated", createdAt: new Date().toISOString() }],
+  },
+];
+
 const health = await fetch(`${apiBase.toString().replace(/\/$/, "")}/healthz`);
 assert.equal(health.status, 200, "The local development API must be running before browser tests start.");
 assert.equal((await fetch(webBase)).status, 200, "The local development web app must be running before browser tests start.");
@@ -99,9 +212,12 @@ try {
   await page.route("**/api/**", proxyApiRequest);
   await page.route("https://*.tile.openstreetmap.org/**", (route) => route.abort());
 
+  if (process.env.WFEO_TEST_RECOVERY_ONLY === "1") {
+    for (const module of moduleReadRecoveryCases) {
+      await checkModuleReadRecovery(context, module);
+    }
+  } else {
   // Journey planning and route selection.
-  const origin = `${tag} journey origin`;
-  const destination = `${tag} journey destination`;
   await openPage(page, "/prototype/journey-planner");
   assert.equal(
     await page.getByTestId("button-plan-journey").isDisabled(),
@@ -128,7 +244,6 @@ try {
   await waitForText(page, origin);
 
   // Traffic observation workflow.
-  const intersection = `${tag} traffic intersection`;
   await openPage(page, "/prototype/traffic");
   await page.getByTestId("input-traffic-location").fill(intersection);
   await page.locator("#traffic-density").selectOption("high");
@@ -139,7 +254,6 @@ try {
   await waitForText(page, "Sequential sample phase schedule");
 
   // Incident creation and review register.
-  const incidentLocation = `${tag} incident location`;
   await openPage(page, "/prototype/incidents");
   await page.locator("#incident-type").selectOption("medical-emergency");
   await waitForText(page, "Ambulance");
@@ -150,8 +264,6 @@ try {
   await waitForText(page, incidentLocation);
 
   // Driver session start, simulated event, and session end.
-  const sessionLabel = `${tag} driving session`;
-  const driverLocation = `${tag} driver event`;
   await openPage(page, "/prototype/driver-safety");
   await page.locator("#driver-session-label").fill(sessionLabel);
   await page.getByTestId("button-start-driver-session").click();
@@ -167,7 +279,6 @@ try {
   await waitForText(page, "Demonstration driving session ended");
 
   // Road report and its search/status/type filters.
-  const roadLocation = `${tag} road report`;
   await openPage(page, "/prototype/road-conditions");
   await page.locator("#road-location").fill(roadLocation);
   await page.getByTestId("button-create-road-report").click();
@@ -190,7 +301,6 @@ try {
   await waitForText(page, "matching unverified report");
 
   // Fleet profile, route comparison, and selecting an alternative.
-  const vehicleName = `${tag} delivery van`;
   await openPage(page, "/prototype/fleet");
   await page.locator("#vehicle-name").fill(vehicleName);
   await page.locator("#vehicle-cargo").fill("125");
@@ -198,8 +308,8 @@ try {
   await page.getByTestId("button-add-vehicle").click();
   await waitForText(page, "Vehicle profile added");
   await page.locator("#fleet-vehicle").selectOption({ label: `${vehicleName} · delivery van · 125 kg cargo` });
-  await page.locator("#fleet-origin").fill(`${tag} fleet depot`);
-  await page.locator("#fleet-destination").fill(`${tag} fleet destination`);
+  await page.locator("#fleet-origin").fill(fleetOrigin);
+  await page.locator("#fleet-destination").fill(fleetDestination);
   await page.getByTestId("button-optimize-fleet").click();
   await page.locator(".option-card").nth(1).waitFor({ state: "visible", timeout: 20_000 });
   check((await page.locator(".option-card").count()) >= 2, "Fleet optimization should show multiple route options.");
@@ -291,17 +401,12 @@ try {
   await waitForText(emptyPage, "No activity records available");
   await emptyPage.close();
 
-  const errorPage = await context.newPage();
-  await errorPage.route("**/api/**", proxyApiRequest);
-  await errorPage.route("**/api/road-reports**", (route) => route.fulfill({
-    status: 503,
-    contentType: "application/json",
-    body: JSON.stringify({ error: "Test-only unavailable response" }),
-  }));
-  await openPage(errorPage, "/prototype/road-conditions");
-  await waitForText(errorPage, "Road report map unavailable");
-  check(await errorPage.getByRole("alert").count() > 0, "Road report failure should be announced as an alert.");
-  await errorPage.close();
+  // Each case forces one read-only module request offline, checks its accessible error,
+  // then retries against the recovered local API without submitting any new records.
+  for (const module of moduleReadRecoveryCases) {
+    await checkModuleReadRecovery(context, module);
+  }
+  }
 
   check(pageErrors.length === 0, `Browser runtime errors occurred: ${pageErrors.join("; ")}`);
   await context.close();
@@ -309,5 +414,10 @@ try {
   await browser.close();
 }
 
-console.log(`Mobility browser regression suite passed: ${assertions} assertions across six modules, dashboard controls, phone layouts, and empty/error states.`);
-console.log("The suite writes uniquely labeled demonstration records only to the local development API. It never deletes records.");
+if (process.env.WFEO_TEST_RECOVERY_ONLY === "1") {
+  console.log(`Module recovery checks passed: ${assertions} assertions across all six modules.`);
+  console.log("Recovery-only mode uses mocked module API responses and does not create or delete records.");
+} else {
+  console.log(`Mobility browser regression suite passed: ${assertions} assertions across six modules, dashboard controls, phone layouts, and empty/error states.`);
+  console.log("The suite writes uniquely labeled demonstration records only to the local development API. It never deletes records.");
+}
