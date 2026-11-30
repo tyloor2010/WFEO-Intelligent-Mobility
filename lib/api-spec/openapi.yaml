@@ -3,13 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: WFEO Intelligent Mobility Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: mobility
+    description: Shared platform overview and activity
+  - name: journeys
+    description: Demonstration journey planning
+  - name: traffic
+    description: Traffic observations and signal recommendations
+  - name: incidents
+    description: Incident demonstration records
+  - name: driver-safety
+    description: Driver safety demonstration events
+  - name: road-conditions
+    description: Road condition reports and maintenance states
+  - name: fleet
+    description: Fleet vehicles and route optimization
 paths:
   /healthz:
     get:
@@ -24,6 +38,415 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /platform/summary:
+    get:
+      operationId: getPlatformSummary
+      tags: [mobility]
+      summary: Get shared platform summary
+      responses:
+        "200":
+          description: Summary derived from stored demonstration records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSummary"
+  /platform/activity:
+    get:
+      operationId: listPlatformActivity
+      tags: [mobility]
+      summary: List recent platform activity
+      responses:
+        "200":
+          description: Recent shared platform records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+  /journeys:
+    get:
+      operationId: listJourneys
+      tags: [journeys]
+      summary: List saved journey plans
+      responses:
+        "200":
+          description: Saved journey plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JourneyPlan"
+  /journeys/plan:
+    post:
+      operationId: planJourney
+      tags: [journeys]
+      summary: Calculate and save demonstration journey alternatives
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JourneyInput"
+      responses:
+        "201":
+          description: Journey options calculated using disclosed demonstration assumptions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JourneyPlan"
+        "400":
+          description: Invalid journey request
+  /traffic:
+    get:
+      operationId: getTrafficSnapshot
+      tags: [traffic]
+      summary: Get traffic demonstration snapshot
+      responses:
+        "200":
+          description: Sample traffic observations and transparent simulation label
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrafficSnapshot"
+  /traffic/simulate:
+    post:
+      operationId: simulateTrafficObservation
+      tags: [traffic]
+      summary: Add a simulated traffic observation and signal recommendation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrafficInput"
+      responses:
+        "201":
+          description: Simulated traffic observation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrafficObservation"
+        "400":
+          description: Invalid traffic observation
+  /incidents:
+    get:
+      operationId: listIncidents
+      tags: [incidents]
+      summary: List road incident records
+      responses:
+        "200":
+          description: Incidents, including clearly labeled simulated records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+    post:
+      operationId: createIncident
+      tags: [incidents]
+      summary: Record a simulated road incident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentInput"
+      responses:
+        "201":
+          description: Incident record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+        "400":
+          description: Invalid incident record
+  /incidents/{id}:
+    patch:
+      operationId: updateIncident
+      tags: [incidents]
+      summary: Update incident verification or response status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdate"
+      responses:
+        "200":
+          description: Updated incident
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+        "404":
+          description: Incident not found
+  /driver-events:
+    get:
+      operationId: listDriverEvents
+      tags: [driver-safety]
+      summary: List driver safety events
+      responses:
+        "200":
+          description: Demonstration driver events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverEvent"
+    post:
+      operationId: createDriverEvent
+      tags: [driver-safety]
+      summary: Record a simulated driver safety event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverEventInput"
+      responses:
+        "201":
+          description: Driver event record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverEvent"
+        "400":
+          description: Invalid driver event
+  /driver-sessions:
+    get:
+      operationId: listDriverSessions
+      tags: [driver-safety]
+      summary: List simulated driving sessions
+      responses:
+        "200":
+          description: Simulated session records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverSession"
+    post:
+      operationId: createDriverSession
+      tags: [driver-safety]
+      summary: Start a simulated driving session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverSessionInput"
+      responses:
+        "201":
+          description: Simulated session record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverSession"
+        "409":
+          description: An active demonstration session already exists
+  /driver-sessions/{id}:
+    patch:
+      operationId: updateDriverSession
+      tags: [driver-safety]
+      summary: End a simulated driving session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverSessionUpdate"
+      responses:
+        "200":
+          description: Updated simulated session record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverSession"
+        "404":
+          description: Session not found
+  /road-reports:
+    get:
+      operationId: listRoadReports
+      tags: [road-conditions]
+      summary: List road condition reports
+      responses:
+        "200":
+          description: Demonstration road reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoadReport"
+    post:
+      operationId: createRoadReport
+      tags: [road-conditions]
+      summary: Create a road condition report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoadReportInput"
+      responses:
+        "201":
+          description: Road report record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoadReport"
+        "400":
+          description: Invalid road report
+  /road-reports/{id}:
+    patch:
+      operationId: updateRoadReport
+      tags: [road-conditions]
+      summary: Update road report verification or maintenance status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoadReportUpdate"
+      responses:
+        "200":
+          description: Updated road report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoadReport"
+        "404":
+          description: Road report not found
+  /vehicles:
+    get:
+      operationId: listVehicles
+      tags: [fleet]
+      summary: List fleet vehicles
+      responses:
+        "200":
+          description: Demonstration fleet vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vehicle"
+    post:
+      operationId: createVehicle
+      tags: [fleet]
+      summary: Add a demonstration fleet vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Fleet vehicle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          description: Invalid vehicle
+  /vehicles/{id}:
+    patch:
+      operationId: updateVehicle
+      tags: [fleet]
+      summary: Update a fleet vehicle profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleUpdate"
+      responses:
+        "200":
+          description: Updated fleet vehicle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "404":
+          description: Vehicle not found
+  /fleet/operations:
+    get:
+      operationId: listFleetOperations
+      tags: [fleet]
+      summary: List saved demonstration fleet route comparisons
+      responses:
+        "200":
+          description: Recent saved fleet route comparisons
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FleetOptimization"
+  /fleet/optimize:
+    post:
+      operationId: optimizeFleetRoute
+      tags: [fleet]
+      summary: Calculate and save demonstration fleet route alternatives
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FleetOptimizationInput"
+      responses:
+        "201":
+          description: Route alternatives scored using disclosed demonstration assumptions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetOptimization"
+        "400":
+          description: Invalid fleet optimization request
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [mobility]
+      summary: List platform notifications
+      responses:
+        "200":
+          description: Recent platform notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +456,304 @@ components:
           type: string
       required:
         - status
+    ActivityItem:
+      type: object
+      required: [id, category, title, detail, status, occurredAt, source]
+      properties:
+        id: { type: string }
+        category: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        status: { type: string }
+        occurredAt: { type: string, format: date-time }
+        source: { type: string, enum: [demonstration, simulated] }
+    TrendPoint:
+      type: object
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: number }
+    PlatformSummary:
+      type: object
+      required: [mode, label, trafficIndex, activeIncidents, openRoadReports, fleetVehicles, savedJourneys, estimatedCarbonKg, trafficTrend]
+      properties:
+        mode: { type: string, enum: [demonstration] }
+        label: { type: string }
+        trafficIndex: { type: number }
+        activeIncidents: { type: integer }
+        openRoadReports: { type: integer }
+        fleetVehicles: { type: integer }
+        savedJourneys: { type: integer }
+        estimatedCarbonKg: { type: number }
+        trafficTrend:
+          type: array
+          items: { $ref: "#/components/schemas/TrendPoint" }
+    JourneyInput:
+      type: object
+      required: [origin, destination, preference]
+      properties:
+        origin: { type: string, minLength: 2, maxLength: 120 }
+        destination: { type: string, minLength: 2, maxLength: 120 }
+        preference:
+          type: string
+          enum: [balanced, fastest, lowest-cost, lowest-carbon]
+        modes:
+          type: array
+          items: { type: string, enum: [walk, transit, car, bicycle] }
+        accessibilityRequired: { type: boolean, default: false }
+    JourneyOption:
+      type: object
+      required: [id, label, mode, durationMinutes, distanceKm, costEstimate, emissionsKg, transfers, explanation]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        mode: { type: string }
+        durationMinutes: { type: integer }
+        distanceKm: { type: number }
+        costEstimate:
+          type: number
+          description: Unitless demonstration estimate, not a local fare or currency.
+        emissionsKg: { type: number }
+        transfers: { type: integer }
+        explanation: { type: string }
+    JourneyPlan:
+      type: object
+      required: [id, origin, destination, preference, options, assumptions, createdAt, source]
+      properties:
+        id: { type: integer }
+        origin: { type: string }
+        destination: { type: string }
+        preference: { type: string }
+        options:
+          type: array
+          items: { $ref: "#/components/schemas/JourneyOption" }
+        assumptions: { type: string }
+        createdAt: { type: string, format: date-time }
+        source: { type: string, enum: [simulated] }
+    TrafficInput:
+      type: object
+      required: [intersection, latitude, longitude, density, vehiclesPerMinute]
+      properties:
+        intersection: { type: string, minLength: 2, maxLength: 120 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        density: { type: string, enum: [low, moderate, high, severe] }
+        vehiclesPerMinute: { type: integer, minimum: 0, maximum: 300 }
+    TrafficObservation:
+      type: object
+      required: [id, intersection, latitude, longitude, density, vehiclesPerMinute, suggestedGreenSeconds, recommendation, createdAt, source]
+      properties:
+        id: { type: integer }
+        intersection: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        density: { type: string, enum: [low, moderate, high, severe] }
+        vehiclesPerMinute: { type: integer }
+        suggestedGreenSeconds: { type: integer }
+        recommendation: { type: string }
+        createdAt: { type: string, format: date-time }
+        source: { type: string, enum: [simulated] }
+    TrafficSnapshot:
+      type: object
+      required: [mode, label, averageSpeedKph, congestionLevel, vehicleCounts, observations, trend]
+      properties:
+        mode: { type: string, enum: [demonstration] }
+        label: { type: string }
+        averageSpeedKph: { type: number }
+        congestionLevel: { type: string, enum: [low, moderate, high, severe] }
+        vehicleCounts:
+          type: object
+          required: [cars, taxis, buses, trucks, motorcycles]
+          properties:
+            cars: { type: integer }
+            taxis: { type: integer }
+            buses: { type: integer }
+            trucks: { type: integer }
+            motorcycles: { type: integer }
+        observations:
+          type: array
+          items: { $ref: "#/components/schemas/TrafficObservation" }
+        trend:
+          type: array
+          items: { $ref: "#/components/schemas/TrendPoint" }
+    IncidentInput:
+      type: object
+      required: [eventType, location, latitude, longitude, severity, responseCategory, description]
+      properties:
+        eventType: { type: string, enum: [collision-risk, wrong-way, stopped-vehicle, road-hazard, traffic-disturbance] }
+        location: { type: string, minLength: 2, maxLength: 140 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        severity: { type: string, enum: [low, moderate, high, critical] }
+        responseCategory: { type: string, enum: [traffic-authority, ambulance, fire-service, road-maintenance] }
+        description: { type: string, minLength: 3, maxLength: 500 }
+    IncidentUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [new, under-review, verified, response-recommended, resolved] }
+        verificationStatus: { type: string, enum: [unverified, under-review, verified, dismissed] }
+    Incident:
+      type: object
+      required: [id, eventType, location, latitude, longitude, severity, verificationStatus, status, responseCategory, recommendedResponse, description, detectedAt, source]
+      properties:
+        id: { type: integer }
+        eventType: { type: string }
+        location: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        severity: { type: string }
+        verificationStatus: { type: string }
+        status: { type: string }
+        responseCategory: { type: string }
+        recommendedResponse: { type: string }
+        description: { type: string }
+        detectedAt: { type: string, format: date-time }
+        source: { type: string, enum: [demonstration, simulated] }
+    DriverEventInput:
+      type: object
+      required: [eventType, severity, location]
+      properties:
+        eventType: { type: string, enum: [sudden-braking, harsh-acceleration, overspeed, abnormal-motion] }
+        severity: { type: string, enum: [low, moderate, high] }
+        location: { type: string, minLength: 2, maxLength: 120 }
+        speedKph: { type: ["number", "null"], minimum: 0, maximum: 250 }
+        sessionId: { type: ["integer", "null"] }
+    DriverEvent:
+      type: object
+      required: [id, eventType, severity, location, speedKph, sessionId, occurredAt, source]
+      properties:
+        id: { type: integer }
+        eventType: { type: string }
+        severity: { type: string }
+        location: { type: string }
+        speedKph: { type: ["number", "null"] }
+        sessionId: { type: ["integer", "null"] }
+        occurredAt: { type: string, format: date-time }
+        source: { type: string, enum: [simulated] }
+    DriverSessionInput:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string, minLength: 2, maxLength: 80 }
+    DriverSessionUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [completed] }
+    DriverSession:
+      type: object
+      required: [id, label, status, startedAt, endedAt, eventCount, source]
+      properties:
+        id: { type: integer }
+        label: { type: string }
+        status: { type: string, enum: [active, completed] }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: ["string", "null"], format: date-time }
+        eventCount: { type: integer }
+        source: { type: string, enum: [simulated] }
+    RoadReportInput:
+      type: object
+      required: [issueType, location, latitude, longitude, severity, source]
+      properties:
+        issueType: { type: string, enum: [pothole, uneven-surface, speed-bump, vibration] }
+        location: { type: string, minLength: 2, maxLength: 140 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        severity: { type: string, enum: [low, moderate, high] }
+        source: { type: string, enum: [simulated, user-report] }
+    RoadReportUpdate:
+      type: object
+      properties:
+        verificationStatus: { type: string, enum: [unverified, under-review, verified, dismissed] }
+        maintenanceStatus: { type: string, enum: [reported, under-review, verified, assigned, under-maintenance, resolved] }
+        supportingObservations: { type: integer, minimum: 1, maximum: 10000 }
+    RoadReport:
+      type: object
+      required: [id, issueType, location, latitude, longitude, severity, source, supportingObservations, verificationStatus, maintenancePriority, maintenanceStatus, reportedAt]
+      properties:
+        id: { type: integer }
+        issueType: { type: string }
+        location: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        severity: { type: string }
+        source: { type: string, enum: [simulated, user-report] }
+        supportingObservations: { type: integer }
+        verificationStatus: { type: string }
+        maintenancePriority: { type: string, enum: [low, normal, high, urgent] }
+        maintenanceStatus: { type: string }
+        reportedAt: { type: string, format: date-time }
+    VehicleInput:
+      type: object
+      required: [name, vehicleType, cargoWeightKg, fuelLitersPer100Km]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        vehicleType: { type: string, enum: [passenger-car, delivery-van, heavy-truck, fuel-truck, other] }
+        cargoWeightKg: { type: number, minimum: 0, maximum: 50000 }
+        fuelLitersPer100Km: { type: number, exclusiveMinimum: 0, maximum: 100 }
+    VehicleUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        cargoWeightKg: { type: number, minimum: 0, maximum: 50000 }
+        fuelLitersPer100Km: { type: number, exclusiveMinimum: 0, maximum: 100 }
+    Vehicle:
+      type: object
+      required: [id, name, vehicleType, cargoWeightKg, fuelLitersPer100Km, addedAt, source]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        vehicleType: { type: string }
+        cargoWeightKg: { type: number }
+        fuelLitersPer100Km: { type: number }
+        addedAt: { type: string, format: date-time }
+        source: { type: string, enum: [demonstration, user-added] }
+    FleetOptimizationInput:
+      type: object
+      required: [vehicleId, origin, destination]
+      properties:
+        vehicleId: { type: integer }
+        origin: { type: string, minLength: 2, maxLength: 120 }
+        destination: { type: string, minLength: 2, maxLength: 120 }
+    FleetRoute:
+      type: object
+      required: [id, label, distanceKm, durationMinutes, estimatedFuelLiters, roadSuitability, restrictions, score, explanation]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        distanceKm: { type: number }
+        durationMinutes: { type: integer }
+        estimatedFuelLiters: { type: number }
+        roadSuitability: { type: string, enum: [suitable, caution, unsuitable] }
+        restrictions:
+          type: array
+          items: { type: string }
+        score: { type: number }
+        explanation: { type: string }
+    FleetOptimization:
+      type: object
+      required: [id, vehicleId, origin, destination, options, recommendedRouteId, recommendedReason, assumptions, createdAt, source]
+      properties:
+        id: { type: integer }
+        vehicleId: { type: integer }
+        origin: { type: string }
+        destination: { type: string }
+        options:
+          type: array
+          items: { $ref: "#/components/schemas/FleetRoute" }
+        recommendedRouteId: { type: string }
+        recommendedReason: { type: string }
+        assumptions: { type: string }
+        createdAt: { type: string, format: date-time }
+        source: { type: string, enum: [simulated] }
+    Notification:
+      type: object
+      required: [id, title, detail, severity, occurredAt, source]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        severity: { type: string, enum: [info, warning, urgent] }
+        occurredAt: { type: string, format: date-time }
+        source: { type: string, enum: [demonstration, simulated] }
 

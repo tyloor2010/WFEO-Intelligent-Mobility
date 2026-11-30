@@ -1,9 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
+import { applyPageSeo } from '@/seo';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../site-config';
 import roadwayImage from './assets/roadway-composition.jpg';
 import {
   Route,
@@ -12,32 +14,29 @@ import {
   Router as WouterRouter,
 } from 'wouter';
 
-const queryClient = new QueryClient();
+const Dashboard = lazy(() => import('@/pages/platform-pages').then(({ Dashboard }) => ({ default: Dashboard })));
+const PublicPage = lazy(() => import('@/pages/platform-pages').then(({ PublicPage }) => ({ default: PublicPage })));
+const Workbench = lazy(() => import('@/pages/platform-pages').then(({ Workbench }) => ({ default: Workbench })));
+const TeamPage = lazy(() => import('@/pages/team-page').then(({ TeamPage }) => ({ default: TeamPage })));
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    document.title = 'WFEO Intelligent Mobility Platform';
-    const description =
-      'Connecting transportation, road intelligence, and sustainable mobility through one integrated system.';
-    const setMeta = (selector: string, attribute: string, value: string) => {
-      let element = document.head.querySelector<HTMLMetaElement>(selector);
-      if (!element) {
-        element = document.createElement('meta');
-        if (selector.includes('property')) {
-          element.setAttribute('property', selector.match(/"([^"]+)"/)?.[1] ?? '');
-        } else {
-          element.name = selector.match(/"([^"]+)"/)?.[1] ?? '';
-        }
-        document.head.appendChild(element);
-      }
-      element.setAttribute(attribute, value);
-    };
-    setMeta('meta[name="description"]', 'content', description);
-    setMeta('meta[property="og:title"]', 'content', 'WFEO Intelligent Mobility Platform');
-    setMeta('meta[property="og:description"]', 'content', description);
-    setMeta('meta[property="og:type"]', 'content', 'website');
+    applyPageSeo({
+      title: SITE_TITLE,
+      description: SITE_DESCRIPTION,
+      path: '/',
+    });
   }, []);
 
   const closeMenu = () => setMenuOpen(false);
@@ -65,6 +64,7 @@ function Home() {
             <a href="#engineering" onClick={closeMenu} data-testid="link-engineering">Engineering</a>
             <a href="#impact" onClick={closeMenu} data-testid="link-impact">Impact</a>
             <a href="#prototype" onClick={closeMenu} data-testid="link-prototype">Prototype</a>
+            <a href="/team" onClick={closeMenu} data-testid="link-team">Team</a>
           </nav>
         </div>
       </header>
@@ -78,11 +78,20 @@ function Home() {
             <span>future</span>
           </h1>
           <p>Connecting transportation, road intelligence, and sustainable mobility through one integrated system.</p>
-          <a href="#overview" className="hero-button" data-testid="button-hero-explore">
+            <a href="#overview" className="hero-button" data-testid="button-hero-explore">
             Explore the platform <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <img className="hero-image" src={roadwayImage} alt="Elevated monochrome view of city streets and moving vehicles" />
+        <img
+          className="hero-image"
+          src={roadwayImage}
+          alt="Elevated monochrome view of city streets and moving vehicles"
+          width={1024}
+          height={1024}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+        />
       </section>
 
       <div className="content">
@@ -154,13 +163,13 @@ function Home() {
               <h2 id="prototype-title">A platform for the next mobility conversation.</h2>
               <p>Explore the connected systems, engineering principles, and sustainable mobility ideas behind the WFEO vision.</p>
             </div>
-            <a className="prototype-link" href="#overview" data-testid="link-prototype-overview">Return to overview <span aria-hidden="true">↗</span></a>
+            <a className="prototype-link" href="/prototype" data-testid="link-prototype-overview">Open interactive prototype <span aria-hidden="true">↗</span></a>
           </div>
         </section>
       </div>
       <footer className="footer">
         <a href="#top" data-testid="link-footer-home">WFEO / Intelligent Mobility</a>
-        <span>Engineering a connected perspective</span>
+        <span><a href="/about">About</a> · <a href="/platform">Platform</a> · <a href="/team">Team</a> · <a href="/dashboard">Operations</a></span>
       </footer>
     </main>
   );
@@ -171,10 +180,31 @@ function Router() {
     // Keep a shared shell (sidebar, navbar) outside the boundary so it
     // survives a page crash.
     <RoutedErrorBoundary>
+      <Suspense fallback={<div className="loading-route" role="status">Loading platform page…</div>}>
       <Switch>
         <Route path="/" component={Home} />
+        <Route path="/about">{() => <PublicPage path="/about" />}</Route>
+        <Route path="/problem">{() => <PublicPage path="/problem" />}</Route>
+        <Route path="/solution">{() => <PublicPage path="/solution" />}</Route>
+        <Route path="/platform">{() => <PublicPage path="/platform" />}</Route>
+        <Route path="/engineering">{() => <PublicPage path="/engineering" />}</Route>
+        <Route path="/architecture">{() => <PublicPage path="/architecture" />}</Route>
+        <Route path="/sustainability">{() => <PublicPage path="/sustainability" />}</Route>
+        <Route path="/technology">{() => <PublicPage path="/technology" />}</Route>
+        <Route path="/future">{() => <PublicPage path="/future" />}</Route>
+        <Route path="/contact">{() => <PublicPage path="/contact" />}</Route>
+        <Route path="/team" component={TeamPage} />
+        <Route path="/prototype">{() => <Workbench module="prototype" />}</Route>
+        <Route path="/prototype/journey-planner">{() => <Workbench module="journey" />}</Route>
+        <Route path="/prototype/traffic">{() => <Workbench module="traffic" />}</Route>
+        <Route path="/prototype/incidents">{() => <Workbench module="incidents" />}</Route>
+        <Route path="/prototype/driver-safety">{() => <Workbench module="driver-safety" />}</Route>
+        <Route path="/prototype/road-conditions">{() => <Workbench module="road-conditions" />}</Route>
+        <Route path="/prototype/fleet">{() => <Workbench module="fleet" />}</Route>
+        <Route path="/dashboard" component={Dashboard} />
         <Route component={NotFound} />
       </Switch>
+      </Suspense>
     </RoutedErrorBoundary>
   );
 }
