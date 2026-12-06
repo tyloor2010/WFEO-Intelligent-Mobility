@@ -102,14 +102,16 @@ API checks wrote demonstration-only records to the development database: one `AU
 - The mutation browser suite did not complete because this environment has no signed-in Clerk test session. The anonymous preview correctly disables writes. The runner now accepts a private local Playwright state file through `WFEO_TEST_STORAGE_STATE`; that file must not be committed or be a production session.
 - No real camera, phone-sensor, dispatch, signal-controller, official road-restriction, or local fares/emissions integration was tested or enabled.
 
-## Responsive and performance verification — 2026-12-01
+## Responsive, performance, and keyboard verification — 2026-12-06
 
 - `PORT=5000 BASE_PATH=/mobility-platform pnpm -w run build` — passed. The full workspace typecheck also passed. API calculation tests passed 10/10 and access-control tests passed 6/6.
-- `pnpm --filter @workspace/scripts run test:responsive` — passed 270/270 route-and-viewport combinations across 27 routes and 10 sizes: 320 × 640, 375 × 812, 431 × 932, 600 × 900, 768 × 1024, 1024 × 768, 1280 × 800, 1440 × 900, 1920 × 1080, and 844 × 390 landscape. No horizontal overflow, off-screen interactive controls, broken images, or browser runtime errors were found. Public, dashboard, and workbench mobile menus were opened and used to navigate.
-- The production-preview browser checks recorded no layout shifts above 0.0011. At 390 × 844, the homepage recorded 512 ms FCP, 560 ms LCP, and 0.0000 CLS; `/about` recorded 492 ms FCP, 804 ms LCP, and 0.0011 CLS; `/dashboard` recorded 444 ms FCP, 752 ms LCP, and 0.0002 CLS. These are single local Chromium samples, not production guarantees.
+- `pnpm --filter @workspace/scripts run test:responsive` — passed 270/270 route-and-viewport combinations across 27 routes and 10 sizes: 320 × 640, 375 × 812, 431 × 932, 600 × 900, 768 × 1024, 1024 × 768, 1280 × 800, 1440 × 900, 1920 × 1080, and 844 × 390 landscape. No horizontal overflow, off-screen controls, touch targets under 44 × 44 px at tablet/mobile widths, broken images, or browser runtime errors were found. Public, dashboard, and workbench mobile menus were opened and used to navigate.
+- `WFEO_TEST_ACCESSIBILITY_ONLY=1 WFEO_TEST_WEB_URL=http://127.0.0.1 WFEO_TEST_API_URL=http://localhost:8080/api pnpm --filter @workspace/scripts run test:mobility-browser` — passed 52 read-only accessibility assertions. The check verifies predictable tab order, visible focus rings, keyboard operation of refresh scheduling, theme and map-layer state, CSV export, and labeled dashboard filters. It performs no writes.
+- The production-preview browser checks recorded no layout shifts above 0.0011. At 390 × 844, the homepage recorded 508 ms FCP, 624 ms LCP, and 0.0000 CLS; `/about` recorded 476 ms FCP, 816 ms LCP, and 0.0011 CLS; `/dashboard` recorded 376 ms FCP, 784 ms LCP, and 0.0002 CLS. These are single local Chromium samples, not production guarantees.
 - Homepage app assets transferred 187 KB, compared with 390 KB in the earlier same-preview baseline (about 52% less). The homepage no longer downloads chart or map code; dashboard charts and Leaflet maps load only from routes/components that need them. The hero now serves responsive WebP variants (31 KB at 640 px and 79 KB at 1024 px); the original JPEG remains as a fallback.
 - Repeated the build with the dashboard, public engineering, and prototype code in separate route chunks. The original homepage composition, navigation, and typography were not redesigned.
-- This environment did not have Lighthouse installed, so no Lighthouse score or Total Blocking Time is claimed. The measurements above came from Chromium Performance APIs. This pass did not test signed-in mutations or physical iOS, Android, Safari, Firefox, or Edge devices.
+- The cost-efficiency page now labels the $200–$500 monthly pilot budget and potential >90% hardware-CAPEX reduction as estimates, defines a one-district/ten-intersection one-month pilot, lists excluded costs, and distinguishes future camera, offline-edge, accessibility, and revenue ideas from implemented functionality.
+- This environment did not have Lighthouse installed, so no Lighthouse score or Total Blocking Time is claimed. The measurements above came from Chromium Performance APIs. This pass did not test a physical screen reader, signed-in mutations, or physical iOS, Android, Safari, Firefox, or Edge devices.
 
 ### Repeat the responsive checks
 
@@ -122,3 +124,12 @@ pnpm --filter @workspace/scripts run test:responsive
 ```
 
 Set `WFEO_TEST_WEB_URL` to another local preview URL when needed. The responsive runner rejects non-local hosts and uses the installed Chromium executable at `/repl/tools/bin/chromium` by default.
+
+For the dashboard-only keyboard and accessible-name checks, run the read-only browser mode against the local app and API:
+
+```sh
+WFEO_TEST_ACCESSIBILITY_ONLY=1 \
+WFEO_TEST_WEB_URL=http://127.0.0.1 \
+WFEO_TEST_API_URL=http://localhost:8080/api \
+pnpm --filter @workspace/scripts run test:mobility-browser
+```
