@@ -7,7 +7,7 @@ export function Scene3() {
   return (
     <motion.section
       className="film-scene"
-      style={{ background: '#272923' }}
+      style={{ background: '#0b2224' }}
       initial={{ opacity: 0, clipPath: 'circle(5% at 8% 79%)', scale: 1.04 }}
       animate={{ opacity: 1, clipPath: 'circle(140% at 8% 79%)', scale: 1 }}
       exit={{ opacity: 0, x: -70, scale: .96 }}
@@ -22,7 +22,6 @@ export function Scene3() {
         <FilmScreen
           image="journey"
           className="left-[6%] top-[12%] h-[77%] w-[72%]"
-          style={{ border: '1px solid rgba(241,240,233,.25)' }}
         />
       </motion.div>
       <motion.div
@@ -43,15 +42,15 @@ export function Scene3() {
           animate={{ opacity: [0, 1, 1, 0], x: [28, 0, 0, -8], scale: [.92, 1, 1, .98] }}
           transition={{ duration: 1.6, delay: .62 + index * 1.05, times: [0, .18, .82, 1], ease: EASE }}
         >
-          <span className="mr-[1vmin] text-[#e86a4f]">0{index + 1}</span>{word}
+          <span className="mr-[1vmin] text-[#8cff4f]">0{index + 1}</span>{word}
         </motion.div>
       ))}
       <motion.svg className="absolute inset-0 h-full w-full" viewBox="0 0 1920 1080" aria-hidden="true">
         <motion.path
-          d="M120 800 C350 740 465 850 670 740 S1080 655 1370 760 S1680 790 1815 600"
+          d="M120 800 H350 V740 H465 V850 H670 V740 H880 V680 H1080 V655 H1220 V760 H1370 V820 H1540 V790 H1680 V700 H1815 V600"
           fill="none"
-          stroke="#e86a4f"
-          strokeWidth="5"
+          stroke="#8cff4f"
+          strokeWidth="9"
           strokeDasharray="1950"
           initial={{ strokeDashoffset: 1950 }}
           animate={{ strokeDashoffset: 0 }}

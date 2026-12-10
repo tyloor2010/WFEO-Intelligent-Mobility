@@ -4,15 +4,15 @@ import { ArabicSubtitle, EASE, FilmScreen, Locator, SourceTag } from '../FilmEle
 export function Scene5() {
   return (
     <motion.section
-      className="film-scene is-light"
-      style={{ background: '#d9d8d0' }}
+      className="film-scene"
+      style={{ background: '#0a2524' }}
       initial={{ opacity: 0, scale: 1.07, clipPath: 'inset(0 0 0 22%)' }}
       animate={{ opacity: 1, scale: 1, clipPath: 'inset(0 0 0 0)' }}
       exit={{ opacity: 0, scale: .91 }}
       transition={{ duration: .5, ease: EASE }}
     >
       <motion.div
-        className="absolute left-[6%] top-[18%] z-10 font-display text-[4.5vmin] font-medium tracking-[-.06em] text-[#272923]"
+        className="absolute left-[6%] top-[18%] z-10 font-display text-[4.5vmin] font-medium tracking-[0] text-[#8cff4f]"
         initial={{ opacity: 0, x: -18 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: .24, duration: .35 }}
@@ -28,11 +28,10 @@ export function Scene5() {
         <FilmScreen
           image="fleet"
           className="left-[6%] top-[29%] h-[53%] w-[58%]"
-          style={{ border: '1px solid rgba(35,37,31,.24)', boxShadow: '0 2vmin 6vmin rgba(34,35,29,.19)' }}
         />
       </motion.div>
       <motion.div
-        className="absolute right-[5%] top-[24%] z-10 font-display text-[3.4vmin] tracking-[-.05em] text-[#272923]"
+        className="absolute right-[5%] top-[24%] z-10 font-display text-[3.4vmin] tracking-[0] text-[#8cff4f]"
         initial={{ opacity: 0, x: 18 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 1.38, duration: .35 }}
@@ -48,12 +47,10 @@ export function Scene5() {
         <FilmScreen
           image="road-conditions"
           className="right-[5%] top-[34%] h-[45%] w-[39%]"
-          style={{ border: '1px solid rgba(35,37,31,.3)', boxShadow: '0 2vmin 6vmin rgba(34,35,29,.2)' }}
         />
       </motion.div>
       <motion.div
         className="film-tag absolute bottom-[11%] right-[5%] z-10"
-        style={{ background: '#22241f', color: '#f3f0e8' }}
         initial={{ opacity: 0, scale: .9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 2.45, duration: .32 }}

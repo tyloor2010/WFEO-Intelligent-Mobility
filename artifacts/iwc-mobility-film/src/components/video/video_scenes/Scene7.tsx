@@ -6,14 +6,13 @@ const domains = ['JOURNEYS', 'TRAFFIC', 'INCIDENTS', 'DRIVER SAFETY', 'ROAD COND
 export function Scene7() {
   return (
     <motion.section
-      className="film-scene is-light"
-      style={{ background: '#e9e8e2' }}
+      className="film-scene"
+      style={{ background: '#092126' }}
       initial={{ opacity: 0, clipPath: 'circle(4% at 50% 50%)' }}
       animate={{ opacity: 1, clipPath: 'circle(145% at 50% 50%)' }}
       exit={{ opacity: 0, scale: 1.04 }}
       transition={{ duration: .55, ease: EASE }}
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_48%,rgba(255,255,255,.68),transparent_62%)]" />
       {domains.map((domain, index) => (
         <motion.div
           key={domain}
@@ -21,8 +20,8 @@ export function Scene7() {
           style={{
             left: `${12 + (index % 3) * 32}%`,
             top: `${21 + Math.floor(index / 3) * 17}%`,
-            background: 'rgba(233,232,226,.92)',
-            color: '#3b3d36',
+             background: '#0b2927',
+             color: '#dff4d8',
           }}
           initial={{ opacity: 0, y: -18, scale: .88 }}
           animate={{ opacity: [0, 1, 1, 0], y: [-18, 0, 0, 42], scale: [.88, 1, 1, .88] }}
@@ -32,7 +31,7 @@ export function Scene7() {
         </motion.div>
       ))}
       <motion.div
-        className="absolute left-0 right-0 top-[47%] z-10 text-center font-display text-[4.3vmin] font-medium tracking-[-.04em] text-[#44463f]"
+        className="absolute left-0 right-0 top-[47%] z-10 text-center font-display text-[4.3vmin] font-medium tracking-[0] text-[#e8f5df]"
         initial={{ opacity: 0, scale: .82 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: .78, duration: .48, ease: EASE }}
@@ -46,8 +45,8 @@ export function Scene7() {
         transition={{ delay: 1.52, duration: .5, ease: EASE }}
       >
         <div className="film-endmark">IWC</div>
-        <div className="mt-[1.5vmin] font-mono text-[1.8vmin] tracking-[.15em] text-[#55574f]">MOHAMED · PROJECT PRESENTATION</div>
-        <div className="mt-[1vmin] font-mono text-[1.25vmin] tracking-[.15em] text-[#82837c]">WFEO INTELLIGENT MOBILITY</div>
+         <div className="mt-[1.5vmin] font-mono text-[1.8vmin] tracking-[.08em] text-[#8cff4f]">MOHAMED · PROJECT PRESENTATION</div>
+         <div className="mt-[1vmin] font-mono text-[1.25vmin] tracking-[.1em] text-[#a5c8ae]">WFEO INTELLIGENT MOBILITY</div>
       </motion.div>
       <motion.div
         className="absolute right-[12%] top-[46%] z-20"

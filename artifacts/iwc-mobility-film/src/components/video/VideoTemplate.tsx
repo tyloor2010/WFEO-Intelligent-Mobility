@@ -63,6 +63,7 @@ export default function VideoTemplate({
   const lastSceneKeyRef = useRef<string | null>(null);
   const baseSceneKey = currentSceneKey.replace(/_r[12]$/, '');
   const SceneComponent = SCENE_COMPONENTS[baseSceneKey];
+  const sceneNumber = Math.max(1, Object.keys(SCENE_DURATIONS).indexOf(baseSceneKey) + 1);
 
   useEffect(() => {
     onSceneChange?.(currentSceneKey);
@@ -87,6 +88,11 @@ export default function VideoTemplate({
   return (
     <VideoCanvas aspectRatio={VIDEO_ASPECT_RATIO} className="film-root">
       <div className="film-grain" aria-hidden="true" />
+      <div className="film-sim-hud" aria-label="IWC mobility simulation demonstration, not live operations">
+        <span>IWC // MOBILITY SIM</span>
+        <span>DEMO BUILD · NOT LIVE</span>
+        <span>{String(sceneNumber).padStart(2, '0')} / 07</span>
+      </div>
       <AnimatePresence mode="sync" initial={false}>
         {SceneComponent && <SceneComponent key={currentSceneKey} />}
       </AnimatePresence>

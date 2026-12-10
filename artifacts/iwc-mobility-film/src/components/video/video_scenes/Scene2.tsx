@@ -5,13 +5,12 @@ export function Scene2() {
   return (
     <motion.section
       className="film-scene"
-      style={{ background: '#22241f' }}
+      style={{ background: '#08231f' }}
       initial={{ opacity: 0, x: 54, clipPath: 'inset(0 0 0 9%)' }}
       animate={{ opacity: 1, x: 0, clipPath: 'inset(0 0 0 0)' }}
       exit={{ opacity: 0, scale: 1.1, rotate: -1.2 }}
       transition={{ duration: 0.5, ease: EASE }}
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_58%_52%,rgba(232,106,79,.12),transparent_38%)]" />
       <motion.div
         className="absolute inset-0"
         initial={{ scale: 1, opacity: 1 }}
@@ -21,7 +20,7 @@ export function Scene2() {
         <FilmScreen
           image="home"
           className="left-[11%] top-[13%] h-[71%] w-[77%]"
-          style={{ border: '1px solid rgba(243,241,233,.22)', transform: 'perspective(1600px) rotateY(-3deg)' }}
+          style={{ transform: 'perspective(1600px) rotateY(-3deg)' }}
         />
       </motion.div>
       <motion.div
@@ -38,7 +37,7 @@ export function Scene2() {
         animate={{ opacity: 1, clipPath: 'inset(0 0 0 0)' }}
         transition={{ delay: 0.58, duration: 0.62, ease: EASE }}
       >
-        ONE MOBILITY<br /><span className="text-[#e86a4f]">SYSTEM.</span>
+         ONE MOBILITY<br /><span className="text-[#8cff4f]">SYSTEM.</span>
       </motion.h2>
       <motion.div
         className="absolute bottom-[17%] left-[7%] z-10 flex items-center gap-[2vmin] text-[2.2vmin] text-[#e2dfd6]"
