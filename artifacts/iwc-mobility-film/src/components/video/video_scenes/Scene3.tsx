@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
+import { EASE, FilmScreen, FilmSubtitle, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 const priorities = ['LOWER CARBON', 'FASTER', 'LOWER COST'];
 
@@ -75,7 +75,7 @@ export function Scene3() {
       </motion.div>
       <GuideCharacter className="left-[1.2%] bottom-[15%]" />
       <SourceTag>ACTUAL WEBSITE VIEW · /PROTOTYPE/JOURNEY-PLANNER</SourceTag>
-      <ArabicSubtitle>مخطط الرحلات بيقارن بين خيارات مختلفة، بافتراضات واضحة.</ArabicSubtitle>
+      <FilmSubtitle>The journey planner compares options using clear assumptions.</FilmSubtitle>
     </motion.section>
   );
 }

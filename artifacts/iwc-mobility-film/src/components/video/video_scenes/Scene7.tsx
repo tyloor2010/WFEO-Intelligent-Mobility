@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, Locator, SourceTag } from '../FilmElements';
+import { EASE, FilmSubtitle, Locator, SourceTag } from '../FilmElements';
 
 const domains = ['JOURNEYS', 'TRAFFIC', 'INCIDENTS', 'DRIVER SAFETY', 'ROAD CONDITIONS', 'FLEET'];
 
@@ -58,7 +58,7 @@ export function Scene7() {
       </motion.div>
       <motion.div className="film-line left-[48%] top-[77%] z-10 w-[34%]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 3.45, duration: .5, ease: 'easeInOut' }} />
       <SourceTag>IWC / SALMA</SourceTag>
-      <ArabicSubtitle>دي رؤية فريق IWC. أنا سلمي، شكرًا لمشاهدتكم.</ArabicSubtitle>
+      <FilmSubtitle>This is the IWC team’s vision. I’m Salma. Thank you for watching.</FilmSubtitle>
     </motion.section>
   );
 }

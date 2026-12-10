@@ -54,7 +54,7 @@ body {
 .film-grain { position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: .2; background-image: repeating-linear-gradient(0deg, transparent 0 5px, rgba(1,9,11,.18) 5px 6px), repeating-linear-gradient(90deg, transparent 0 23px, rgba(140,255,79,.035) 23px 24px); }
 .film-kicker { font: 700 1.55vmin/1.35 var(--font-pixel); letter-spacing: .04em; text-transform: uppercase; color: var(--color-accent); }
 .film-headline { margin: 0; font: 700 7.4vmin/1.16 var(--font-display); letter-spacing: -.03em; }
-.film-arabic { font-family: 'Noto Sans Arabic', sans-serif; direction: rtl; }
+.film-english { direction: ltr; }
 .film-subtitle { position: absolute; z-index: 20; bottom: 3.5%; left: 13%; right: 13%; max-width: 74%; display: flex; flex-direction: column; gap: .35vmin; margin: auto; padding: 1.1vmin 1.8vmin; text-align: center; font-size: 2.15vmin; line-height: 1.5; font-weight: 700; color: #eff9e9; background: #07191b; border: .22vmin solid var(--color-accent); box-shadow: .55vmin .55vmin 0 #02090b; }
 .film-dialogue-label { align-self: flex-start; font: 700 1.05vmin/1.4 var(--font-pixel); letter-spacing: .02em; color: var(--color-accent); }
 .film-source { position: absolute; z-index: 22; left: 4.5%; bottom: 1.2%; font: 600 1.2vmin/1.25 var(--font-mono); letter-spacing: .05em; color: rgba(207,234,202,.82); text-shadow: 1px 1px #07191b; }

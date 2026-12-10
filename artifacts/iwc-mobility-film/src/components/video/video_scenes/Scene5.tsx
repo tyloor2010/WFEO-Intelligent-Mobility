@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
+import { EASE, FilmScreen, FilmSubtitle, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 export function Scene5() {
   return (
@@ -68,7 +68,7 @@ export function Scene5() {
       <motion.div className="film-line left-[60%] top-[59%] z-10 w-[17%]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 1.75, duration: .5 }} />
       <GuideCharacter className="left-[1.2%] bottom-[15%]" />
       <SourceTag>ACTUAL WEBSITE VIEWS · FLEET + ROAD CONDITIONS</SourceTag>
-      <ArabicSubtitle>وتقارير الطريق والأسطول بتفضل واضحة لحد ما إنسان يراجعها.</ArabicSubtitle>
+      <FilmSubtitle>Road and fleet reports stay clear until a person reviews them.</FilmSubtitle>
     </motion.section>
   );
 }
