@@ -191,7 +191,7 @@ async function checkDashboardKeyboardAccess(page: Page): Promise<void> {
   await tabTo(page, '[data-testid="select-dashboard-source"]', "Source filter");
   check(await page.getByRole("combobox", { name: "Source filter" }).isVisible(), "The source filter should have a programmatic label.");
   check(await page.getByRole("img", { name: "Records by domain chart" }).isVisible(), "Dashboard charts should be identified to assistive technology.");
-  check(await page.getByRole("status").filter({ hasText: "Data sources: application API" }).isVisible(), "The last-updated data status should be announced politely.");
+  check(await page.getByRole("status").filter({ hasText: "last updated" }).isVisible(), "The last-updated data status should be announced politely.");
 }
 
 async function checkModuleReadRecovery(
