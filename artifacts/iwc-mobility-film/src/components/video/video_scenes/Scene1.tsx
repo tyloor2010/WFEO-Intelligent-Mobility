@@ -5,23 +5,23 @@ export function Scene1() {
   return (
     <motion.section
       className="film-scene"
-      style={{ background: '#171916' }}
+      style={{ background: '#071b1c' }}
       initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
       animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
       exit={{ opacity: 0, scale: 1.08, filter: 'blur(8px)' }}
       transition={{ duration: 0.34, ease: EASE }}
     >
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1920 1080" aria-hidden="true">
-        <g fill="none" stroke="#b9baaf" strokeOpacity=".09" strokeWidth="2">
-          <path d="M-80 730 C220 660 300 840 595 748 S920 505 1190 630 1530 840 1990 614" />
-          <path d="M-80 785 C220 715 300 895 595 803 S920 560 1190 685 1530 895 1990 669" />
-          <path d="M-30 330 C250 390 380 270 590 362 S850 600 1110 490 1480 265 1980 390" />
+        <g fill="none" stroke="#8cff4f" strokeOpacity=".13" strokeWidth="5" strokeDasharray="1 0">
+          <path d="M-80 730 H220 V660 H420 V780 H650 V710 H880 V520 H1110 V620 H1370 V780 H1600 V620 H1990" />
+          <path d="M-80 790 H220 V720 H420 V840 H650 V770 H880 V580 H1110 V680 H1370 V840 H1600 V680 H1990" />
+          <path d="M-30 330 H250 V390 H420 V280 H590 V360 H850 V600 H1110 V490 H1370 V350 H1620 V390 H1980" />
         </g>
         <motion.path
-          d="M1230 620 C1350 620 1410 500 1530 500 S1690 610 1810 455"
+          d="M1230 620 H1350 V500 H1530 V550 H1680 V610 H1750 V455 H1810"
           fill="none"
-          stroke="#e86a4f"
-          strokeWidth="4"
+          stroke="#8cff4f"
+          strokeWidth="9"
           strokeDasharray="740"
           initial={{ strokeDashoffset: 740 }}
           animate={{ strokeDashoffset: 0 }}
@@ -47,12 +47,12 @@ export function Scene1() {
         </motion.div>
       </motion.div>
       <motion.div
-        className="absolute left-[8%] top-[63%] z-10 text-[#e86a4f]"
+        className="absolute left-[8%] top-[63%] z-10 text-[#8cff4f]"
         initial={{ opacity: 0, scale: 1.5, rotate: -6 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
         transition={{ type: 'spring', stiffness: 280, damping: 18, delay: 0.82 }}
       >
-        <span className="font-display text-[9.5vmin] font-semibold leading-none tracking-[-.09em]">IWC</span>
+         <span className="font-display text-[9.5vmin] font-semibold leading-none tracking-[-.02em]">IWC</span>
         <span className="ml-[2vmin] align-middle font-mono text-[1.8vmin] tracking-[.18em] text-[#d2d0c7]">INTELLIGENT MOBILITY</span>
       </motion.div>
       <motion.div

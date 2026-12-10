@@ -5,7 +5,7 @@ export function Scene4() {
   return (
     <motion.section
       className="film-scene"
-      style={{ background: '#1d201c' }}
+      style={{ background: '#081d27' }}
       initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
       animate={{ opacity: 1, clipPath: 'inset(0 0 0 0)' }}
       exit={{ opacity: 0, rotateY: 8, scale: .96 }}
@@ -20,7 +20,6 @@ export function Scene4() {
         <FilmScreen
           image="traffic"
           className="left-[4%] top-[14%] h-[70%] w-[59%]"
-          style={{ border: '1px solid rgba(241,240,233,.2)' }}
         />
       </motion.div>
       <motion.div
@@ -32,7 +31,7 @@ export function Scene4() {
         <FilmScreen
           image="incidents"
           className="right-[4%] top-[22%] h-[61%] w-[44%]"
-          style={{ border: '1px solid rgba(232,106,79,.5)', transform: 'perspective(1200px) rotateY(-4deg)' }}
+          style={{ transform: 'perspective(1200px) rotateY(-4deg)' }}
         />
       </motion.div>
       <motion.div className="film-tag absolute left-[7%] top-[9%] z-10" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .2 }}>
