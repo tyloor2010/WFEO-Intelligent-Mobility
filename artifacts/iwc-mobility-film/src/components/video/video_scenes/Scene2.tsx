@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, Locator, SourceTag } from '../FilmElements';
+import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 export function Scene2() {
   return (
@@ -19,7 +19,7 @@ export function Scene2() {
       >
         <FilmScreen
           image="home"
-          className="left-[11%] top-[13%] h-[71%] w-[77%]"
+          className="left-[11%] top-[13%] h-[71%] w-[73%]"
           style={{ transform: 'perspective(1600px) rotateY(-3deg)' }}
         />
       </motion.div>
@@ -55,6 +55,7 @@ export function Scene2() {
       >
         <Locator />
       </motion.div>
+      <GuideCharacter className="right-[5%] bottom-[15%]" />
       <motion.div className="film-line left-[45%] top-[53%] w-[31%]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 1.15, duration: .65, ease: 'easeInOut' }} />
       <motion.div className="film-tag absolute right-[6%] top-[8%] z-10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .25 }}>
         01 / overview

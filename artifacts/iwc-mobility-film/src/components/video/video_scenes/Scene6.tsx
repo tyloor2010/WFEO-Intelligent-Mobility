@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, Locator, SourceTag } from '../FilmElements';
+import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 export function Scene6() {
   return (
@@ -54,6 +54,7 @@ export function Scene6() {
       >
         <Locator />
       </motion.div>
+      <GuideCharacter className="left-[1.2%] bottom-[15%]" />
       <SourceTag>SHARED APPLICATION RECORDS · DEMONSTRATION / SIMULATED</SourceTag>
       <ArabicSubtitle>ده نموذج تجريبي، مش تشغيل حي. الكاميرات والحساسات والطوارئ مش متصلة.</ArabicSubtitle>
     </motion.section>

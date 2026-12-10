@@ -19,6 +19,23 @@ export function FilmScreen({
   );
 }
 
+export function GuideCharacter({ className = '' }: { className?: string }) {
+  return (
+    <motion.div
+      className={`film-guide ${className}`}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: [0, -2, 0] }}
+      transition={{
+        opacity: { duration: 0.28 },
+        y: { duration: 1.7, repeat: Infinity, ease: 'easeInOut' },
+      }}
+      aria-hidden="true"
+    >
+      <img src={`${import.meta.env.BASE_URL}images/iwc-guide-character.png`} alt="" draggable="false" />
+    </motion.div>
+  );
+}
+
 export function ArabicSubtitle({ children }: { children: string }) {
   return (
     <motion.p

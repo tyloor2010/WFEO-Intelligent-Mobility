@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, Locator, SourceTag } from '../FilmElements';
+import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 const priorities = ['LOWER CARBON', 'FASTER', 'LOWER COST'];
 
@@ -21,11 +21,11 @@ export function Scene3() {
       >
         <FilmScreen
           image="journey"
-          className="left-[6%] top-[12%] h-[77%] w-[72%]"
+          className="left-[10%] top-[12%] h-[77%] w-[62%]"
         />
       </motion.div>
       <motion.div
-        className="film-scrim left-[6%] top-[12%] h-[77%] w-[72%]"
+        className="film-scrim left-[10%] top-[12%] h-[77%] w-[62%]"
         initial={{ opacity: .25 }}
         animate={{ opacity: [.25, .25, 0] }}
         transition={{ duration: .55, delay: 3.7, times: [0, .25, 1], ease: EASE }}
@@ -73,6 +73,7 @@ export function Scene3() {
       >
         <Locator />
       </motion.div>
+      <GuideCharacter className="left-[1.2%] bottom-[15%]" />
       <SourceTag>ACTUAL WEBSITE VIEW · /PROTOTYPE/JOURNEY-PLANNER</SourceTag>
       <ArabicSubtitle>مخطط الرحلات بيقارن بين خيارات مختلفة، بافتراضات واضحة.</ArabicSubtitle>
     </motion.section>
