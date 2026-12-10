@@ -45,7 +45,7 @@ export function Scene7() {
         transition={{ delay: 1.52, duration: .5, ease: EASE }}
       >
         <div className="film-endmark">IWC</div>
-         <div className="mt-[1.5vmin] font-mono text-[1.8vmin] tracking-[.08em] text-[#8cff4f]">MOHAMED · PROJECT PRESENTATION</div>
+         <div className="mt-[1.5vmin] font-mono text-[1.8vmin] tracking-[.08em] text-[#8cff4f]">SALMA · PROJECT PRESENTATION</div>
          <div className="mt-[1vmin] font-mono text-[1.25vmin] tracking-[.1em] text-[#a5c8ae]">WFEO INTELLIGENT MOBILITY</div>
       </motion.div>
       <motion.div
@@ -57,8 +57,8 @@ export function Scene7() {
         <Locator />
       </motion.div>
       <motion.div className="film-line left-[48%] top-[77%] z-10 w-[34%]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 3.45, duration: .5, ease: 'easeInOut' }} />
-      <SourceTag>IWC / MOHAMED</SourceTag>
-      <ArabicSubtitle>دي رؤية فريق IWC. أنا محمد، شكرًا لمشاهدتكم.</ArabicSubtitle>
+      <SourceTag>IWC / SALMA</SourceTag>
+      <ArabicSubtitle>دي رؤية فريق IWC. أنا سلمي، شكرًا لمشاهدتكم.</ArabicSubtitle>
     </motion.section>
   );
 }

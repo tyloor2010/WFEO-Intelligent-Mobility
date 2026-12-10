@@ -12,7 +12,7 @@ import VideoTemplate, { SCENE_DURATIONS } from './VideoTemplate';
 import { playerBridge } from '@/lib/video/playerBridge';
 
 const SCENE_DETAILS = [
-  { title: 'Mohamed / IWC', filePath: 'src/components/video/video_scenes/Scene1.tsx' },
+  { title: 'Salma / IWC', filePath: 'src/components/video/video_scenes/Scene1.tsx' },
   { title: 'One connected picture', filePath: 'src/components/video/video_scenes/Scene2.tsx' },
   { title: 'Journey planner', filePath: 'src/components/video/video_scenes/Scene3.tsx' },
   { title: 'Traffic and incidents', filePath: 'src/components/video/video_scenes/Scene4.tsx' },

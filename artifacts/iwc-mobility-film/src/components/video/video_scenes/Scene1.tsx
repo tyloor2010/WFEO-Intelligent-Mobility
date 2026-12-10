@@ -35,7 +35,7 @@ export function Scene1() {
         transition={{ duration: 0.35, ease: [0.28, 1.8, 0.42, 1] }}
       >
         <div className="film-kicker mb-[2.6vmin]">IWC presents</div>
-        <h1 className="film-headline text-[13vmin] leading-[.84]">MOHAMED</h1>
+        <h1 className="film-headline text-[13vmin] leading-[.84]">SALMA</h1>
         <motion.div
           className="film-arabic mt-[1.4vmin] text-[3.3vmin] text-[#bcbdb2]"
           initial={{ clipPath: 'inset(0 100% 0 0)' }}
@@ -43,7 +43,7 @@ export function Scene1() {
           transition={{ duration: 0.45, delay: 0.42, ease: EASE }}
           dir="rtl"
         >
-          محمد
+          سلمي
         </motion.div>
       </motion.div>
       <motion.div
@@ -71,7 +71,7 @@ export function Scene1() {
       >
         ONE CITY. CONNECTED.
       </motion.div>
-      <ArabicSubtitle>أنا محمد، من فريق IWC. بنقدّم فكرة تربط حركة المدينة في نظام واحد.</ArabicSubtitle>
+      <ArabicSubtitle>أنا سلمي، من فريق IWC. بنقدّم فكرة تربط حركة المدينة في نظام واحد.</ArabicSubtitle>
     </motion.section>
   );
 }

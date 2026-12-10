@@ -15,26 +15,26 @@ Use the attached `nasa_demo_1796863801249.mp4` only as a visual reference: pixel
 ## Shot timeline
 | Shot | Time | Focus | Motion event | Composition | Handoff |
 |---|---:|---|---|---|---|
-| 01 | 0.00–3.20 | Mohamed / IWC | Name punches in, map point blooms, title locks | Big cropped type, asymmetric | Marker pushes toward lens |
+| 01 | 0.00–3.20 | Salma / IWC | Name punches in, map point blooms, title locks | Big cropped type, asymmetric | Marker pushes toward lens |
 | 02 | 3.20–7.45 | One connected mobility system | Real landing page unfolds into connected lanes | Wide page view, contour lines | A lane becomes a planner route |
 | 03 | 7.45–11.70 | Journey choices | Planner screenshot sharpens; three priorities orbit the route | Interface in perspective, labels in negative space | Route line bends into traffic trace |
 | 04 | 11.70–16.00 | Traffic and incident review | Traffic and incident screenshots trade via split panels | Two unequal live-site views | Coral alert pin becomes fleet waypoint |
 | 05 | 16.00–20.10 | Fleet and road conditions | Fleet / road-report UI slides in on map geometry; status marks tick | Close cropped product interface | Multiple windows pull back to one overview |
 | 06 | 20.10–25.20 | Shared dashboard + honest boundary | Dashboard assembles from workflow tiles, then “DEMONSTRATION” stamps across it | Dashboard hero, then sparse disclosure field | Stamp outline opens to team field |
-| 07 | 25.20–30.00 | Team sign-off | Six labels orbit, converge into IWC / Mohamed | Centered typographic lockup, no logo fabrication | Marker settles at opener coordinate |
+| 07 | 25.20–30.00 | Team sign-off | Six labels orbit, converge into IWC / Salma | Centered typographic lockup, no logo fabrication | Marker settles at opener coordinate |
 
 ## Full shot script
 
-### Shot 01 / 0.00–3.20 / 3.20s — “Mohamed. IWC.”
+### Shot 01 / 0.00–3.20 / 3.20s — “Salma. IWC.”
 - **Purpose:** Put the presenter and team on screen immediately, then identify the subject.
-- **Exact content:** 0.00 “MOHAMED” in large chalk type, clipped only at left edge; 0.42 “محمد” small Arabic signature under it; 0.85 “IWC” locks in coral; 1.50 “INTELLIGENT MOBILITY” appears as a single two-line subject label; 2.35 “ONE CITY. CONNECTED.” flashes briefly before the outgoing push. No other words.
-- **Composition:** Deep teal-black simulator field beneath the persistent lime HUD. Stepped street contours sit behind the name; the square waypoint holds the right third while Mohamed and the plain-text IWC mark own separate left-side zones.
+- **Exact content:** 0.00 “SALMA” in large chalk type, clipped only at left edge; 0.42 “سلمي” small Arabic signature under it; 0.85 “IWC” locks in coral; 1.50 “INTELLIGENT MOBILITY” appears as a single two-line subject label; 2.35 “ONE CITY. CONNECTED.” flashes briefly before the outgoing push. No other words.
+- **Composition:** Deep teal-black simulator field beneath the persistent lime HUD. Stepped street contours sit behind the name; the square waypoint holds the right third while Salma and the plain-text IWC mark own separate left-side zones.
 - **Artistic idea:** A single pixel waypoint appears to route across the city grid and becomes the team's typographic anchor.
-- **Timed choreography:** 0.00–0.35 “MOHAMED” snaps from 1.12x to 1x; 0.45–0.75 Arabic name reveals on a short mask; 0.85–1.15 IWC stamps into the junction; 1.25–1.70 route lines trace out from the pin in two directions; 1.80–2.35 subject label unmasks; 2.45–3.20 marker scales through camera while the words shear away.
+- **Timed choreography:** 0.00–0.35 “SALMA” snaps from 1.12x to 1x; 0.45–0.75 Arabic name reveals on a short mask; 0.85–1.15 IWC stamps into the junction; 1.25–1.70 route lines trace out from the pin in two directions; 1.80–2.35 subject label unmasks; 2.45–3.20 marker scales through camera while the words shear away.
 - **Transition contract:** Square marker center and lime hue persist into the landing-page frame; it scales through the lens and resolves as a locator on the actual webpage. At least two mechanics: scale-through plus split type exit.
 - **Assets and technique:** CSS/SVG stepped map lines and a hard-edged marker; Silkscreen / DM Sans. No IWC logo asset was supplied; use plain text.
 - **Sound intent:** First crisp beat catches team-name stamp; Arabic VO begins after the opening snap.
-- **Voiceover (Arabic, male):** “أنا محمد، من فريق IWC. بنقدّم فكرة تربط حركة المدينة في نظام واحد.”
+- **Voiceover (Arabic, male):** “أنا سلمي، من فريق IWC. بنقدّم فكرة تربط حركة المدينة في نظام واحد.”
 
 ### Shot 02 / 3.20–7.45 / 4.25s — “A connected picture”
 - **Purpose:** Establish the actual website and explain the shared-system proposition.
@@ -91,16 +91,16 @@ Use the attached `nasa_demo_1796863801249.mp4` only as a visual reference: pixel
 - **Sound intent:** Music opens up for disclosure; restrained stamp impact, not an alarm.
 - **Voiceover (Arabic, male):** “ده نموذج تجريبي، مش تشغيل حي. الكاميرات والحساسات والطوارئ مش متصلة.”
 
-### Shot 07 / 25.20–30.00 / 4.80s — “IWC / Mohamed”
+### Shot 07 / 25.20–30.00 / 4.80s — “IWC / Salma”
 - **Purpose:** Give the team an authored sign-off and close the loop with the opener.
-- **Exact content:** 25.35 six labels appear in a quick sequence: “JOURNEYS,” “TRAFFIC,” “INCIDENTS,” “DRIVER SAFETY,” “ROAD CONDITIONS,” “FLEET.” 26.80 they align into “ONE SHARED VIEW.” 27.55 “IWC” appears large; 28.25 “MOHAMED · PROJECT PRESENTATION” resolves below; 29.05 “WFEO INTELLIGENT MOBILITY” settles at the footer. Text remains legible through 29.75.
+- **Exact content:** 25.35 six labels appear in a quick sequence: “JOURNEYS,” “TRAFFIC,” “INCIDENTS,” “DRIVER SAFETY,” “ROAD CONDITIONS,” “FLEET.” 26.80 they align into “ONE SHARED VIEW.” 27.55 “IWC” appears large; 28.25 “SALMA · PROJECT PRESENTATION” resolves below; 29.05 “WFEO INTELLIGENT MOBILITY” settles at the footer. Text remains legible through 29.75.
 - **Composition:** A clean dark-teal simulator field replaces the interface panels. IWC stays plain text, centered as a large pixel-display lockup; the six labels collapse around it. The square locator rests at the same right-side coordinate as shot 01's opening marker.
 - **Artistic idea:** Six separate labels physically draw toward one shared baseline; the team name is set as plain typography, not a fabricated emblem.
 - **Timed choreography:** 0.00–0.65 six labels orbit into distinct positions, changing every 0.13s; 0.75–1.45 labels converge into baseline; 1.55–2.15 “ONE SHARED VIEW.” unmasks; 2.20–2.90 IWC scales from 0.88 to 1; 3.00–3.70 presenter credit resolves; 3.80–4.45 locator draws a short line back to its opener coordinate; 4.45–4.80 slight push settles on the marker, ready to snap into opener.
 - **Transition contract:** Exact coral point and direction match shot 01; the ending's point enlarges into the same first-frame marker. Compound transition: type collapse + frame inversion + point-scale loop handoff.
 - **Assets and technique:** Typography and vector point only. Plain IWC wordmark treatment; same square pixel edges and phosphor-lime accent as the HUD.
 - **Sound intent:** Resolved ending, no extra hit after 29.6s; loop boundary resets music.
-- **Voiceover (Arabic, male):** “دي رؤية فريق IWC. أنا محمد، شكرًا لمشاهدتكم.”
+- **Voiceover (Arabic, male):** “دي رؤية فريق IWC. أنا سلمي، شكرًا لمشاهدتكم.”
 
 ## Variety review
 - Shots 1 / 2 / 3 alternate graphic title field, wide editorial page, and close interface route view.

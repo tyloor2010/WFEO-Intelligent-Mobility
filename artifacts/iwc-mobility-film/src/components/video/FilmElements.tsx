@@ -29,7 +29,7 @@ export function ArabicSubtitle({ children }: { children: string }) {
       transition={{ duration: 0.42, delay: 0.3, ease: EASE }}
       dir="rtl"
     >
-      <span className="film-dialogue-label" dir="ltr">ARABIC SUBTITLE / MOHAMED</span>
+      <span className="film-dialogue-label" dir="ltr">ARABIC SUBTITLE / SALMA</span>
       <span>{children}</span>
     </motion.p>
   );
