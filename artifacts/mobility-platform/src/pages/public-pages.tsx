@@ -18,13 +18,16 @@ const publicContent: Record<string, { section: string; title: string; lede: stri
   "/cost-efficiency": {
     section: "Engineering / 04",
     title: "Estimate a bounded pilot before claiming savings.",
-    lede: "The concept may avoid buying dedicated roadside devices by reusing existing, authorized infrastructure. Integration, operations, and validation still have costs.",
-    intro: "Illustrative pilot scope: one neighborhood or about ten major intersections for one month. A preliminary software-and-cloud estimate is $200–$500 per month. This is a planning assumption, not a supplier quote or an operating-cost guarantee.",
-    heading: "Estimated cost and feasibility",
-    body: "A traditional sensor installation for the same area can require tens of thousands of dollars in installed hardware. Avoiding that hardware could target more than 90% lower initial hardware CAPEX, but the comparison is not verified and does not include total project costs. The current prototype is a web/API demonstration: it does not connect cameras, phone sensors, offline edge processing, emergency dispatch, or traffic controllers.",
+    lede: "The pilot budget is an estimate, not a supplier quotation. Public Egyptian sources do not provide a like-for-like price for a ten-intersection deployment.",
+    intro: "Comparison scope: one Egyptian district or about ten major intersections for one month. The preliminary software-and-cloud allowance is US$200–$500 for that month. At the Central Bank of Egypt's 9 December 2026 weighted-average rate of EGP 54.1244 per US dollar, that is EGP 10,825–27,062. The allowance is a planning assumption, not a quote or operating-cost guarantee.",
+    heading: "One-month cost comparison",
+    body: "A local product listing provides a hardware reference, not an installed traffic-system quote: Hardware Egypt lists a VR10 short-range vehicle-detection radar at EGP 14,690. Its product page describes barrier and controlled-entry use; intersection suitability and the number of devices required are not verified, so no per-intersection total is extrapolated. Installation, integration, licensing, staffing, maintenance, and support remain unpriced. The available evidence cannot support a total-cost or greater-than-90% savings claim. The current prototype is a web/API demonstration: it does not connect cameras, phone sensors, offline edge processing, emergency dispatch, or traffic controllers.",
     points: [
-      "The $200–$500 monthly estimate covers only a small pilot's software hosting and cloud resources; staff, integration, data licensing, security, field validation, maintenance, and support are excluded.",
-      "The >90% figure is a potential hardware-investment reduction against a sensor-heavy alternative, not proven ROI or a like-for-like total-cost result. Validate the same coverage, duration, labor, and operating costs with local quotes.",
+      "Software and cloud: US$200–$500 for one month, equivalent to EGP 10,825–27,062 at the stated Central Bank rate. It is a team planning estimate, not a vendor quote.",
+      "New hardware: the app-pilot target is EGP 0 in new device purchases only if authorized phones or cameras are already available. Camera feeds and edge processing are not connected in this prototype.",
+      "Sensor hardware reference: EGP 14,690 per listed VR10 unit. The device is described for barrier or controlled-entry detection; intersection suitability and quantity are unverified, so no ten-site total is estimated.",
+      "Installation, civil works, poles, power, networking, signal controllers, integration, commissioning, data licences, staffing, security, validation, maintenance, and support are unpriced. Request quotes for the same ten sites and one-month period before comparing total cost.",
+      "No local full-system quote with a matching scope was found in the public sources checked on 10 December 2026. The >90% savings claim is therefore withdrawn until comparable supplier proposals and operating costs are documented.",
       "Existing cameras and phones are candidate sources only where access, device quality, privacy rules, and field tests support their use. On-device processing and offline sync are proposed next steps, not current features.",
       "To reduce sparse-data risk, begin with a willing public-transport or delivery fleet. Corroborate road hazards across multiple trips and keep human review; one phone movement is not proof of a pothole.",
       "Privacy protections should include consent, data minimization, on-device processing where feasible, anonymous reports, retention limits, and security review. Physical sensor collection is not enabled in this prototype.",
@@ -37,6 +40,29 @@ const publicContent: Record<string, { section: string; title: string; lede: stri
   "/scalability": { section: "Engineering / 05", title: "Design extension points without claiming unlimited scale.", lede: "The architecture separates data adapters, domain calculations, API contracts, and visualization so new coverage can be added incrementally.", intro: "The current app is a shared demonstration, not a multi-city production service. It has no tenant isolation, city-specific policy packs, or scale-tested operating envelope.", heading: "What can expand—and what must change first", body: "Additional districts, modes, sensors, cameras, vehicle categories, operators, and emergency units can be represented by modular adapters and configuration. Each requires local authorization, data quality rules, capacity testing, and governance.", points: ["Keep geography and policy values in versioned configuration, not hardcoded assumptions.", "Add provider adapters behind stable, typed interfaces.", "Introduce tenant and agency boundaries before multi-operator use.", "Load-test storage, queues, observability, and failure recovery before adding coverage."], next: ["Future development", "/future"] },
   "/contact": { section: "Project / Information", title: "WFEO Intelligent Mobility Platform", lede: "Competition demonstration · Operational services are not connected unless explicitly identified.", intro: "This project demonstrates shared mobility workflows and calculation methods. Scenario records are for evaluation and are not operational guidance.", heading: "Current implementation limits", body: "Google Maps may supply route distance and time when its server connector and regional coverage are available. The development API runtime did not expose that connection during local verification, so the preview uses labeled fallback values.", points: ["Camera feeds and computer-vision inference: not connected.", "Emergency dispatch and real signal control: not connected.", "Phone-sensor collection: not enabled; road and driver events are simulated.", "Road restrictions, local fares, and official emissions factors: not connected."], next: ["Read engineering methodology", "/engineering"] },
 };
+
+const costSources = [
+  {
+    label: "Central Bank of Egypt — market exchange rate",
+    detail: "Weighted-average rate shown for 9 December 2026: EGP 54.1244 per US dollar. Page checked 10 December 2026.",
+    href: "https://www.cbe.org.eg/ar/markets/foreign-exchange",
+  },
+  {
+    label: "Hardware Egypt — VR10 radar sensor listing",
+    detail: "Public listing: EGP 14,690 per unit. The product description identifies short-range barrier or controlled-entry detection; the page is not a dated quote for an intersection system. Checked 10 December 2026.",
+    href: "https://hw-egypt.com/product/vr10-vehicle-detection-radar-sensor",
+  },
+  {
+    label: "Egypt Today — highway ITS contract report",
+    detail: "Reports a US$90 million, 18-month project across six roads and 1,079 km, including traffic management, toll collection, and control rooms. This is a much broader scope and is not used to estimate ten intersections.",
+    href: "https://www.egypttoday.com/Article/3/94278/Elsewedy-Electric%E2%80%99s-subsidiary-signs-90M-contract-with-Egypt-for-smart",
+  },
+  {
+    label: "Daily News Egypt — New Administrative Capital award",
+    detail: "Reports an integrated smart transport and traffic systems award; the article does not disclose a contract value or ten-intersection breakdown.",
+    href: "https://www.dailynewsegypt.com/2022/08/29/giza-systems-wins-tender-for-smart-transportation-traffic-systems-in-nac",
+  },
+];
 
 const engineeringReference = [
   ["Problem statement", "Related journey, traffic, incident, infrastructure, and fleet decisions need shared context—but only when source, freshness, and geographic relevance are clear."],
@@ -101,6 +127,15 @@ export function PublicPage({ path }: { path: string }) {
       <div className="page-kicker">System boundary</div><div className="copy-block"><h2>Evidence before automation.</h2><p>Sources, assumptions, and review states remain visible. No demonstration output controls a real signal, contacts an emergency service, or certifies a road as safe.</p></div>
       <div className="copy-block"><h2>Shared operational surface</h2><p>Cross-module navigation exposes the same supported application records, so users can explore connections without implying unsupported integrations.</p><Link className="page-cta" href="/dashboard">Open operations <ArrowRight size={15}/></Link></div>
     </aside></div>
+    {path === "/cost-efficiency" && <section className="cost-sources" aria-labelledby="cost-sources-title">
+      <div className="page-kicker">Sources and quote status</div>
+      <h2 id="cost-sources-title" className="architecture-title">Public references checked 10 December 2026</h2>
+      <p className="cost-sources-note">The listed sensor is a component price, not an engineering recommendation or an installed-system quote. Public project reports are included for context only; their scope is not comparable to this pilot.</p>
+      <ul>{costSources.map(source => <li key={source.href}>
+        <a href={source.href} target="_blank" rel="noreferrer">{source.label}</a>
+        <span>{source.detail}</span>
+      </li>)}</ul>
+    </section>}
     {path === "/architecture" && <ArchitectureDiagram/>}
     {path === "/engineering" && <section className="engineering-reference"><div className="page-kicker">Engineering reference / implemented boundaries</div><h2 className="architecture-title">Methodology, assumptions, and next steps</h2>{engineeringReference.map(([title,detail],index)=><details className="engineering-doc-item" key={title}><summary><span>{String(index+1).padStart(2,"0")}</span>{title}<ChevronDown size={15}/></summary><p>{detail}</p></details>)}</section>}
     {(path === "/platform" || path === "/solution" || path === "/prototype" || path === "/engineering") && <div className="editorial-list">{modules.map(([n,title,desc,href])=><div className="editorial-row" key={href}><b>{n}</b><h3>{title}</h3><p>{desc}<br/><Link href={href}>Open module ↗</Link></p></div>)}</div>}
