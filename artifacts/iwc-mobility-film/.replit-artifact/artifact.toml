@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/iwc-mobility-film/"
+title = "IWC | Intelligent Mobility Film"
+description = "A 30-second narrated project film for the IWC mobility concept, pairing its explanation with real views of the existing website."
+version = "1.0.0"
+id = "artifacts/iwc-mobility-film"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/iwc-mobility-film/" ]
+localPort = 20047
+
+[services.development]
+run = "pnpm --filter @workspace/iwc-mobility-film run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/iwc-mobility-film", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/iwc-mobility-film/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20047"
+BASE_PATH = "/iwc-mobility-film/"
