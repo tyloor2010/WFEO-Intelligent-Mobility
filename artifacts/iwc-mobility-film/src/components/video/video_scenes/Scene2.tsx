@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
+import { EASE, FilmScreen, FilmSubtitle, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 export function Scene2() {
   return (
@@ -61,7 +61,7 @@ export function Scene2() {
         01 / overview
       </motion.div>
       <SourceTag>WFEO INTELLIGENT MOBILITY · WEBSITE CAPTURE</SourceTag>
-      <ArabicSubtitle>الفكرة إن الرحلة، الطريق، والسلامة يبقوا شايفين نفس الصورة.</ArabicSubtitle>
+      <FilmSubtitle>The idea: journeys, roads, and safety all share the same view.</FilmSubtitle>
     </motion.section>
   );
 }

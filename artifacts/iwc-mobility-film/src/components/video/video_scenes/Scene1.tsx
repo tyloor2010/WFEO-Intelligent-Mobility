@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, Locator } from '../FilmElements';
+import { EASE, FilmSubtitle, Locator } from '../FilmElements';
 
 export function Scene1() {
   return (
@@ -71,7 +71,7 @@ export function Scene1() {
       >
         ONE CITY. CONNECTED.
       </motion.div>
-      <ArabicSubtitle>أنا سلمي، من فريق IWC. بنقدّم فكرة تربط حركة المدينة في نظام واحد.</ArabicSubtitle>
+      <FilmSubtitle>I’m Salma from the IWC team. We’re presenting an idea that connects city mobility in one system.</FilmSubtitle>
     </motion.section>
   );
 }

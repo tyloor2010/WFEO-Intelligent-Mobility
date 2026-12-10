@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
+import { EASE, FilmScreen, FilmSubtitle, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 export function Scene4() {
   return (
@@ -59,7 +59,7 @@ export function Scene4() {
         SUGGESTIONS FOR HUMAN REVIEW · NO LIVE SIGNAL CONTROL
       </motion.div>
       <SourceTag>ACTUAL WEBSITE VIEWS · TRAFFIC + INCIDENT REVIEW</SourceTag>
-      <ArabicSubtitle>والحركة والحوادث هنا سيناريوهات للمراجعة، مش تحكم مباشر في الشارع.</ArabicSubtitle>
+      <FilmSubtitle>Traffic and incident views here are scenarios for review—not direct control of the street.</FilmSubtitle>
     </motion.section>
   );
 }

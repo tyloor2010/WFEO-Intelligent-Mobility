@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArabicSubtitle, EASE, FilmScreen, GuideCharacter, Locator, SourceTag } from '../FilmElements';
+import { EASE, FilmScreen, FilmSubtitle, GuideCharacter, Locator, SourceTag } from '../FilmElements';
 
 export function Scene6() {
   return (
@@ -56,7 +56,7 @@ export function Scene6() {
       </motion.div>
       <GuideCharacter className="left-[1.2%] bottom-[15%]" />
       <SourceTag>SHARED APPLICATION RECORDS · DEMONSTRATION / SIMULATED</SourceTag>
-      <ArabicSubtitle>ده نموذج تجريبي، مش تشغيل حي. الكاميرات والحساسات والطوارئ مش متصلة.</ArabicSubtitle>
+      <FilmSubtitle>This is a demo, not a live deployment. Cameras, sensors, and emergency services are not connected.</FilmSubtitle>
     </motion.section>
   );
 }

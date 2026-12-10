@@ -36,17 +36,17 @@ export function GuideCharacter({ className = '' }: { className?: string }) {
   );
 }
 
-export function ArabicSubtitle({ children }: { children: string }) {
+export function FilmSubtitle({ children }: { children: string }) {
   return (
     <motion.p
-      className="film-subtitle film-arabic"
+      className="film-subtitle film-english"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.42, delay: 0.3, ease: EASE }}
-      dir="rtl"
+      dir="ltr"
     >
-      <span className="film-dialogue-label" dir="ltr">ARABIC SUBTITLE / SALMA</span>
+      <span className="film-dialogue-label" dir="ltr">ENGLISH SUBTITLE / SALMA</span>
       <span>{children}</span>
     </motion.p>
   );

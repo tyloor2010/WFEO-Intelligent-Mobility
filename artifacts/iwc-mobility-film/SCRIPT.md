@@ -2,7 +2,7 @@
 
 ## Director's treatment
 - **Promise:** Show how six separate mobility questions become one inspectable engineering conversation—without pretending a prototype is a live city.
-- **Identity:** IWC remains plain project typography, not a fabricated logo. The visual reference is a handmade pixel-art mobility simulator: deep teal-black world, phosphor-lime HUD, amber warning states, hard square corners, stepped route geometry, and a crisp pixel display face. Supporting text stays readable in DM Sans and JetBrains Mono; Arabic remains Noto Sans Arabic.
+- **Identity:** IWC remains plain project typography, not a fabricated logo. The visual reference is a handmade pixel-art mobility simulator: deep teal-black world, phosphor-lime HUD, amber warning states, hard square corners, stepped route geometry, and a crisp pixel display face. Supporting text and English subtitles stay readable in DM Sans and JetBrains Mono; Arabic remains Noto Sans Arabic where shown.
 - **Hero:** Real captured views of the WFEO Intelligent Mobility website, framed as evidence panels inside a clearly simulated pixel-art city interface. A recurring sprite guide accompanies the real captures; it is not a real project staff member or live street actor.
 - **Motion:** Stepwise route tracing; hard-edged HUD frame reveals; split-panel cuts; square waypoint carried between shots; pixel-border aperture at the close.
 - **Arc:** A human introduction opens into the connected-system idea, accelerates through real workflows, then slows into an honest prototype boundary and resolved team signature.
@@ -27,7 +27,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 
 ### Shot 01 / 0.00–3.20 / 3.20s — “Salma. IWC.”
 - **Purpose:** Put the presenter and team on screen immediately, then identify the subject.
-- **Exact content:** 0.00 “SALMA” in large chalk type, clipped only at left edge; 0.42 “سلمي” small Arabic signature under it; 0.85 “IWC” locks in coral; 1.50 “INTELLIGENT MOBILITY” appears as a single two-line subject label; 2.35 “ONE CITY. CONNECTED.” flashes briefly before the outgoing push. No other words.
+- **Exact content:** 0.00 “SALMA” in large chalk type, clipped only at left edge; 0.42 “سلمي” small Arabic signature under it; 0.85 “IWC” locks in coral; 1.50 “INTELLIGENT MOBILITY” appears as a single two-line subject label; 2.35 “ONE CITY. CONNECTED.” flashes briefly before the outgoing push. No other title-card words.
 - **Composition:** Deep teal-black simulator field beneath the persistent lime HUD. Stepped street contours sit behind the name; the square waypoint holds the right third while Salma and the plain-text IWC mark own separate left-side zones.
 - **Artistic idea:** A single pixel waypoint appears to route across the city grid and becomes the team's typographic anchor.
 - **Timed choreography:** 0.00–0.35 “SALMA” snaps from 1.12x to 1x; 0.45–0.75 Arabic name reveals on a short mask; 0.85–1.15 IWC stamps into the junction; 1.25–1.70 route lines trace out from the pin in two directions; 1.80–2.35 subject label unmasks; 2.45–3.20 marker scales through camera while the words shear away.
@@ -35,6 +35,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 - **Assets and technique:** CSS/SVG stepped map lines and a hard-edged marker; Silkscreen / DM Sans. No IWC logo asset was supplied; use plain text.
 - **Sound intent:** First crisp beat catches team-name stamp; Arabic VO begins after the opening snap.
 - **Voiceover (Arabic, male):** “أنا سلمي، من فريق IWC. بنقدّم فكرة تربط حركة المدينة في نظام واحد.”
+- **English subtitle:** “I’m Salma from the IWC team. We’re presenting an idea that connects city mobility in one system.”
 
 ### Shot 02 / 3.20–7.45 / 4.25s — “A connected picture”
 - **Purpose:** Establish the actual website and explain the shared-system proposition.
@@ -46,6 +47,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 - **Assets and technique:** Captured actual page view `/`; local screenshot inside a square pixel HUD frame; isolated sprite asset `public/images/iwc-guide-character.png`; SVG step paths and a perspective card with two restrained depth planes.
 - **Sound intent:** Beat marks the page landing; VO sits centrally.
 - **Voiceover (Arabic, male):** “الفكرة إن الرحلة، الطريق، والسلامة يبقوا شايفين نفس الصورة.”
+- **English subtitle:** “The idea: journeys, roads, and safety all share the same view.”
 
 ### Shot 03 / 7.45–11.70 / 4.25s — “Choose the journey”
 - **Purpose:** Demonstrate the first real workflow and its comparative decision support.
@@ -57,6 +59,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 - **Assets and technique:** Actual journey planner capture; short labels; recurring transparent sprite; vector step-route path and simulator frame.
 - **Sound intent:** Three spoken priorities align with the word replacement rhythm.
 - **Voiceover (Arabic, male):** “مخطط الرحلات بيقارن بين خيارات مختلفة، بافتراضات واضحة.”
+- **English subtitle:** “The journey planner compares options using clear assumptions.”
 
 ### Shot 04 / 11.70–16.00 / 4.30s — “Read the road”
 - **Purpose:** Show actual traffic and incident workflows; distinguish recommendations from control.
@@ -68,6 +71,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 - **Assets and technique:** Real traffic and incident website captures; recurring transparent sprite; hard-edged split-panel; pixel-rule annotations.
 - **Sound intent:** Two clean accents at screen change; no emergency siren implication.
 - **Voiceover (Arabic, male):** “والحركة والحوادث هنا سيناريوهات للمراجعة، مش تحكم مباشر في الشارع.”
+- **English subtitle:** “Traffic and incident views here are scenarios for review—not direct control of the street.”
 
 ### Shot 05 / 16.00–20.10 / 4.10s — “From road report to fleet”
 - **Purpose:** Show road-condition reporting and fleet route comparison as linked, reviewable workflows.
@@ -79,6 +83,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 - **Assets and technique:** Actual fleet and road-condition captures; recurring transparent sprite; explicit source tag; stepped geometric bracket, lime pixel frame, and square waypoint.
 - **Sound intent:** Low percussive tick for the review boundary; music continues.
 - **Voiceover (Arabic, male):** “وتقارير الطريق والأسطول بتفضل واضحة لحد ما إنسان يراجعها.”
+- **English subtitle:** “Road and fleet reports stay clear until a person reviews them.”
 
 ### Shot 06 / 20.10–25.20 / 5.10s — “One dashboard. Honest limits.”
 - **Purpose:** Reveal the shared dashboard, explain the project boundary, and avoid implying live deployment.
@@ -90,6 +95,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 - **Assets and technique:** Real dashboard capture; recurring transparent sprite; no new illustration for UI; pixel-edged status stamp, local value and boundary disclosure.
 - **Sound intent:** Music opens up for disclosure; restrained stamp impact, not an alarm.
 - **Voiceover (Arabic, male):** “ده نموذج تجريبي، مش تشغيل حي. الكاميرات والحساسات والطوارئ مش متصلة.”
+- **English subtitle:** “This is a demo, not a live deployment. Cameras, sensors, and emergency services are not connected.”
 
 ### Shot 07 / 25.20–30.00 / 4.80s — “IWC / Salma”
 - **Purpose:** Give the team an authored sign-off and close the loop with the opener.
@@ -101,6 +107,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 - **Assets and technique:** Typography and vector point only. Plain IWC wordmark treatment; same square pixel edges and phosphor-lime accent as the HUD.
 - **Sound intent:** Resolved ending, no extra hit after 29.6s; loop boundary resets music.
 - **Voiceover (Arabic, male):** “دي رؤية فريق IWC. أنا سلمي، شكرًا لمشاهدتكم.”
+- **English subtitle:** “This is the IWC team’s vision. I’m Salma. Thank you for watching.”
 
 ## Variety review
 - Shots 1 / 2 / 3 alternate graphic title field, wide editorial page, and close interface route view.
@@ -112,7 +119,7 @@ Use the attached `nasa_demo_1796863801249.mp4` as the pixel-art reference. The r
 ## Audio spec
 - Runtime: 30 s (SCENE_DURATIONS total).
 - Music: cinematic minimal electronic pulse, 108 BPM, restrained analog bass, brushed percussion and warm piano accents; one opening snap, measured pulse, clear lifts near 7.5 s, 11.7 s, 20.1 s and a resolved end at 30 s. No vocals.
-- Voiceover (requested, male, Egyptian Arabic): Not generated. The connected ElevenLabs key returned HTTP 401 `missing_permissions` for both `voices_read` and `text_to_speech`; there are no generated voice clips in the playback file. The seven Arabic lines remain visible as subtitles.
+- Voiceover (requested, male, Egyptian Arabic): Not generated. The connected ElevenLabs key returned HTTP 401 `missing_permissions` for both `voices_read` and `text_to_speech`; there are no generated voice clips in the playback file. The Arabic narrative lines remain documented above; concise English translations are displayed as bottom subtitles.
 - Music callback similarly required paid-mode confirmation. A local procedural instrumental score was rendered instead at `public/audio/bg_music.mp3`; its transient accents were measured at 3.20, 7.45, 11.65, 16.00, 20.10, 25.20, and 29.65 seconds. The scripted cuts at 3.20, 7.45, 11.70, 16.00, 20.10, and 25.20 align to those measured accents.
 - No SFX generated; no sound effects were explicitly requested.
 - Playback file: `bg_music.mp3`.
