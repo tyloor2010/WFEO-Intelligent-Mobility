@@ -64,6 +64,8 @@ body {
 .film-screen::after { position: absolute; inset: 0; content: ''; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0 4px, rgba(1,9,11,.12) 4px 5px); }
 .film-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; filter: contrast(1.04) saturate(.86); }
 .film-scrim { position: absolute; inset: 0; background: repeating-linear-gradient(0deg,rgba(4,19,15,.08) 0 3px,transparent 3px 7px); pointer-events: none; }
+.film-guide { position: absolute; z-index: 18; width: 12vmin; height: 14vmin; pointer-events: none; filter: drop-shadow(3px 4px 0 rgba(2,10,10,.72)); }
+.film-guide img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .film-tag { padding: .7vmin 1.15vmin; border: .2vmin solid var(--color-accent); color: #e9f8df; background: #0a2423; box-shadow: .35vmin .35vmin 0 #02090b; font: 700 1.45vmin/1.35 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
 .film-label { font: 700 2.45vmin/1.3 var(--font-pixel); letter-spacing: 0; color: #e8f5df; text-shadow: .25vmin .25vmin 0 #07191b; }
 .film-line { position: absolute; height: .34vmin; background: var(--color-accent); transform-origin: left center; box-shadow: 0 .25vmin 0 #06231c; }
