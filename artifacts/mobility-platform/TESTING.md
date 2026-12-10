@@ -113,6 +113,13 @@ API checks wrote demonstration-only records to the development database: one `AU
 - The cost-efficiency page now labels the $200–$500 monthly pilot budget and potential >90% hardware-CAPEX reduction as estimates, defines a one-district/ten-intersection one-month pilot, lists excluded costs, and distinguishes future camera, offline-edge, accessibility, and revenue ideas from implemented functionality.
 - This environment did not have Lighthouse installed, so no Lighthouse score or Total Blocking Time is claimed. The measurements above came from Chromium Performance APIs. This pass did not test a physical screen reader, signed-in mutations, or physical iOS, Android, Safari, Firefox, or Edge devices.
 
+## Screen-reader verification — 2026-12-10
+
+- Tested Orca 48.2 with Chrome for Testing / Chromium 124 through the AT-SPI accessibility bus. Orca detected the browser, and the eSpeak-NG speech engine initialized.
+- Verified the dashboard tab order through the primary navigation and refresh controls, keyboard operation of the refresh menu, checked/pressed state for auto-refresh interval and theme, the traffic-layer name and state, and CSV download activation.
+- Refreshed the dashboard and verified its polite live status changes. The live region now contains only the changing “last updated” text; the static data-source note is outside it to avoid repeating the full disclaimer.
+- The browser/AT session validated accessible nodes and state changes, but this environment cannot provide a human listening assessment of the spoken phrasing. Physical VoiceOver/TalkBack testing remains outstanding.
+
 ### Repeat the responsive checks
 
 Build the app, start a local production preview, then run the browser matrix:

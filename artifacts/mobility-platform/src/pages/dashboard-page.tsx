@@ -155,7 +155,7 @@ export function Dashboard() {
     </header>
     <main className="work-content">
       <div className="work-heading">
-        <div><div className="work-kicker">Operations / shared platform data</div><h1>Operational dashboard</h1><p>One view of API-backed demonstration records. Figures are not live city measurements.</p><p className="map-caption dashboard-data-status" role="status" aria-live="polite" aria-atomic="true">Data sources: application API · demonstration / simulated records · last updated {refreshed}</p></div>
+        <div><div className="work-kicker">Operations / shared platform data</div><h1>Operational dashboard</h1><p>One view of API-backed demonstration records. Figures are not live city measurements.</p><p className="map-caption">Data sources: application API · demonstration / simulated records · <span className="dashboard-data-status" role="status" aria-live="polite" aria-atomic="true">last updated {refreshed}</span></p></div>
         <div className="button-row no-print dashboard-actions">
             <div className="refresh-wrap" ref={dropdownRef}>
               <div className="split-refresh">
